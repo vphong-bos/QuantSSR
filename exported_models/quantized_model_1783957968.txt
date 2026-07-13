@@ -1,0 +1,3447 @@
+AimetTraceWrapper(
+  (model): SSR(
+    (pts_bbox_head): SSRHead(
+      (loss_cls): FocalLoss()
+      (loss_bbox): L1Loss()
+      (loss_iou): GIoULoss()
+      (activate): QuantizedReLU(
+        inplace=True
+        (param_quantizers): ModuleDict()
+        (input_quantizers): ModuleList(
+          (0): None
+        )
+        (output_quantizers): ModuleList(
+          (0): None
+        )
+      )
+      (positional_encoding): LearnedPositionalEncoding(num_feats=128, row_num_embed=100, col_num_embed=100)
+      (transformer): SSRPerceptionTransformer(
+        (encoder): BEVFormerEncoder(
+          (layers): ModuleList(
+            (0-2): 3 x BEVFormerLayer(
+              (attentions): ModuleList(
+                (0): TemporalSelfAttention(
+                  (dropout): QuantizedDropout(
+                    p=0.1, inplace=False
+                    (param_quantizers): ModuleDict()
+                    (input_quantizers): ModuleList(
+                      (0): None
+                    )
+                    (output_quantizers): ModuleList(
+                      (0): None
+                    )
+                  )
+                  (sampling_offsets): QuantizedLinear(
+                    in_features=512, out_features=128, bias=True
+                    (param_quantizers): ModuleDict(
+                      (weight): QuantizeDequantize(shape=(128, 1), qmin=-128, qmax=127, symmetric=True)
+                      (bias): None
+                    )
+                    (input_quantizers): ModuleList(
+                      (0): QuantizeDequantize(shape=(), qmin=-128, qmax=127, symmetric=True)
+                    )
+                    (output_quantizers): ModuleList(
+                      (0): QuantizeDequantize(shape=(), qmin=-128, qmax=127, symmetric=True)
+                    )
+                  )
+                  (attention_weights): QuantizedLinear(
+                    in_features=512, out_features=64, bias=True
+                    (param_quantizers): ModuleDict(
+                      (weight): QuantizeDequantize(shape=(64, 1), qmin=-128, qmax=127, symmetric=True)
+                      (bias): None
+                    )
+                    (input_quantizers): ModuleList(
+                      (0): QuantizeDequantize(shape=(), qmin=-128, qmax=127, symmetric=True)
+                    )
+                    (output_quantizers): ModuleList(
+                      (0): QuantizeDequantize(shape=(), qmin=-128, qmax=127, symmetric=True)
+                    )
+                  )
+                  (value_proj): QuantizedLinear(
+                    in_features=256, out_features=256, bias=True
+                    (param_quantizers): ModuleDict(
+                      (weight): QuantizeDequantize(shape=(256, 1), qmin=-128, qmax=127, symmetric=True)
+                      (bias): None
+                    )
+                    (input_quantizers): ModuleList(
+                      (0): None
+                    )
+                    (output_quantizers): ModuleList(
+                      (0): QuantizeDequantize(shape=(), qmin=-128, qmax=127, symmetric=True)
+                    )
+                  )
+                  (output_proj): QuantizedLinear(
+                    in_features=256, out_features=256, bias=True
+                    (param_quantizers): ModuleDict(
+                      (weight): QuantizeDequantize(shape=(256, 1), qmin=-128, qmax=127, symmetric=True)
+                      (bias): None
+                    )
+                    (input_quantizers): ModuleList(
+                      (0): None
+                    )
+                    (output_quantizers): ModuleList(
+                      (0): QuantizeDequantize(shape=(), qmin=-128, qmax=127, symmetric=True)
+                    )
+                  )
+                  (softmax): QuantizedSoftmax(
+                    dim=-1
+                    (param_quantizers): ModuleDict()
+                    (input_quantizers): ModuleList(
+                      (0): None
+                    )
+                    (output_quantizers): ModuleList(
+                      (0): QuantizeDequantize(shape=(), qmin=-128, qmax=127, symmetric=True)
+                    )
+                  )
+                  (bilinear_weights_fake_quant): QuantizedDummyQuant(
+                    (param_quantizers): ModuleDict()
+                    (input_quantizers): ModuleList(
+                      (0): None
+                    )
+                    (output_quantizers): ModuleList(
+                      (0): QuantizeDequantize(shape=(), qmin=-128, qmax=127, symmetric=True)
+                    )
+                  )
+                  (output_fake_quant): QuantizedDummyQuant(
+                    (param_quantizers): ModuleDict()
+                    (input_quantizers): ModuleList(
+                      (0): None
+                    )
+                    (output_quantizers): ModuleList(
+                      (0): QuantizeDequantize(shape=(), qmin=-128, qmax=127, symmetric=True)
+                    )
+                  )
+                )
+                (1): SpatialCrossAttention(
+                  (dropout): QuantizedDropout(
+                    p=0.1, inplace=False
+                    (param_quantizers): ModuleDict()
+                    (input_quantizers): ModuleList(
+                      (0): None
+                    )
+                    (output_quantizers): ModuleList(
+                      (0): None
+                    )
+                  )
+                  (deformable_attention): MSDeformableAttention3D(
+                    (output_proj): Identity()
+                    (sampling_offsets): QuantizedLinear(
+                      in_features=256, out_features=128, bias=True
+                      (param_quantizers): ModuleDict(
+                        (weight): QuantizeDequantize(shape=(128, 1), qmin=-128, qmax=127, symmetric=True)
+                        (bias): None
+                      )
+                      (input_quantizers): ModuleList(
+                        (0): None
+                      )
+                      (output_quantizers): ModuleList(
+                        (0): QuantizeDequantize(shape=(), qmin=-128, qmax=127, symmetric=True)
+                      )
+                    )
+                    (attention_weights): QuantizedLinear(
+                      in_features=256, out_features=64, bias=True
+                      (param_quantizers): ModuleDict(
+                        (weight): QuantizeDequantize(shape=(64, 1), qmin=-128, qmax=127, symmetric=True)
+                        (bias): None
+                      )
+                      (input_quantizers): ModuleList(
+                        (0): None
+                      )
+                      (output_quantizers): ModuleList(
+                        (0): QuantizeDequantize(shape=(), qmin=-128, qmax=127, symmetric=True)
+                      )
+                    )
+                    (value_proj): QuantizedLinear(
+                      in_features=256, out_features=256, bias=True
+                      (param_quantizers): ModuleDict(
+                        (weight): QuantizeDequantize(shape=(256, 1), qmin=-128, qmax=127, symmetric=True)
+                        (bias): None
+                      )
+                      (input_quantizers): ModuleList(
+                        (0): None
+                      )
+                      (output_quantizers): ModuleList(
+                        (0): QuantizeDequantize(shape=(), qmin=-128, qmax=127, symmetric=True)
+                      )
+                    )
+                    (softmax): QuantizedSoftmax(
+                      dim=-1
+                      (param_quantizers): ModuleDict()
+                      (input_quantizers): ModuleList(
+                        (0): None
+                      )
+                      (output_quantizers): ModuleList(
+                        (0): QuantizeDequantize(shape=(), qmin=-128, qmax=127, symmetric=True)
+                      )
+                    )
+                    (bilinear_weights_fake_quant): QuantizedDummyQuant(
+                      (param_quantizers): ModuleDict()
+                      (input_quantizers): ModuleList(
+                        (0): None
+                      )
+                      (output_quantizers): ModuleList(
+                        (0): QuantizeDequantize(shape=(), qmin=-128, qmax=127, symmetric=True)
+                      )
+                    )
+                    (output_fake_quant): QuantizedDummyQuant(
+                      (param_quantizers): ModuleDict()
+                      (input_quantizers): ModuleList(
+                        (0): None
+                      )
+                      (output_quantizers): ModuleList(
+                        (0): QuantizeDequantize(shape=(), qmin=-128, qmax=127, symmetric=True)
+                      )
+                    )
+                  )
+                  (output_proj): QuantizedLinear(
+                    in_features=256, out_features=256, bias=True
+                    (param_quantizers): ModuleDict(
+                      (weight): QuantizeDequantize(shape=(256, 1), qmin=-128, qmax=127, symmetric=True)
+                      (bias): None
+                    )
+                    (input_quantizers): ModuleList(
+                      (0): QuantizeDequantize(shape=(), qmin=-128, qmax=127, symmetric=True)
+                    )
+                    (output_quantizers): ModuleList(
+                      (0): QuantizeDequantize(shape=(), qmin=-128, qmax=127, symmetric=True)
+                    )
+                  )
+                )
+              )
+              (ffns): ModuleList(
+                (0): FFN(
+                  (activate): QuantizedReLU(
+                    inplace=True
+                    (param_quantizers): ModuleDict()
+                    (input_quantizers): ModuleList(
+                      (0): None
+                    )
+                    (output_quantizers): ModuleList(
+                      (0): None
+                    )
+                  )
+                  (layers): Sequential(
+                    (0): Sequential(
+                      (0): QuantizedLinear(
+                        in_features=256, out_features=512, bias=True
+                        (param_quantizers): ModuleDict(
+                          (weight): QuantizeDequantize(shape=(512, 1), qmin=-128, qmax=127, symmetric=True)
+                          (bias): None
+                        )
+                        (input_quantizers): ModuleList(
+                          (0): None
+                        )
+                        (output_quantizers): ModuleList(
+                          (0): None
+                        )
+                      )
+                      (1): QuantizedReLU(
+                        inplace=True
+                        (param_quantizers): ModuleDict()
+                        (input_quantizers): ModuleList(
+                          (0): None
+                        )
+                        (output_quantizers): ModuleList(
+                          (0): QuantizeDequantize(shape=(), qmin=-128, qmax=127, symmetric=True)
+                        )
+                      )
+                      (2): QuantizedDropout(
+                        p=0.1, inplace=False
+                        (param_quantizers): ModuleDict()
+                        (input_quantizers): ModuleList(
+                          (0): None
+                        )
+                        (output_quantizers): ModuleList(
+                          (0): None
+                        )
+                      )
+                    )
+                    (1): QuantizedLinear(
+                      in_features=512, out_features=256, bias=True
+                      (param_quantizers): ModuleDict(
+                        (weight): QuantizeDequantize(shape=(256, 1), qmin=-128, qmax=127, symmetric=True)
+                        (bias): None
+                      )
+                      (input_quantizers): ModuleList(
+                        (0): None
+                      )
+                      (output_quantizers): ModuleList(
+                        (0): None
+                      )
+                    )
+                    (2): QuantizedDropout(
+                      p=0.1, inplace=False
+                      (param_quantizers): ModuleDict()
+                      (input_quantizers): ModuleList(
+                        (0): None
+                      )
+                      (output_quantizers): ModuleList(
+                        (0): None
+                      )
+                    )
+                  )
+                  (dropout_layer): Identity()
+                )
+              )
+              (norms): ModuleList(
+                (0-2): 3 x QuantizedLayerNorm(
+                  (256,), eps=1e-05, elementwise_affine=True
+                  (param_quantizers): ModuleDict(
+                    (weight): QuantizeDequantize(shape=(256,), qmin=0, qmax=255, symmetric=False)
+                    (bias): None
+                  )
+                  (input_quantizers): ModuleList(
+                    (0): QuantizeDequantize(shape=(), qmin=-128, qmax=127, symmetric=True)
+                  )
+                  (output_quantizers): ModuleList(
+                    (0): QuantizeDequantize(shape=(), qmin=-128, qmax=127, symmetric=True)
+                  )
+                )
+              )
+            )
+          )
+        )
+        (reference_points): QuantizedLinear(
+          in_features=256, out_features=3, bias=True
+          (param_quantizers): ModuleDict(
+            (weight): QuantizeDequantize(shape=(), qmin=-128, qmax=127, symmetric=True)
+            (bias): None
+          )
+          (input_quantizers): ModuleList(
+            (0): None
+          )
+          (output_quantizers): ModuleList(
+            (0): None
+          )
+        )
+        (map_reference_points): QuantizedLinear(
+          in_features=256, out_features=2, bias=True
+          (param_quantizers): ModuleDict(
+            (weight): QuantizeDequantize(shape=(), qmin=-128, qmax=127, symmetric=True)
+            (bias): None
+          )
+          (input_quantizers): ModuleList(
+            (0): None
+          )
+          (output_quantizers): ModuleList(
+            (0): None
+          )
+        )
+        (can_bus_mlp): Sequential(
+          (0): QuantizedLinear(
+            in_features=18, out_features=128, bias=True
+            (param_quantizers): ModuleDict(
+              (weight): QuantizeDequantize(shape=(128, 1), qmin=-128, qmax=127, symmetric=True)
+              (bias): None
+            )
+            (input_quantizers): ModuleList(
+              (0): QuantizeDequantize(shape=(), qmin=-128, qmax=127, symmetric=True)
+            )
+            (output_quantizers): ModuleList(
+              (0): None
+            )
+          )
+          (1): QuantizedReLU(
+            inplace=True
+            (param_quantizers): ModuleDict()
+            (input_quantizers): ModuleList(
+              (0): None
+            )
+            (output_quantizers): ModuleList(
+              (0): QuantizeDequantize(shape=(), qmin=-128, qmax=127, symmetric=True)
+            )
+          )
+          (2): QuantizedLinear(
+            in_features=128, out_features=256, bias=True
+            (param_quantizers): ModuleDict(
+              (weight): QuantizeDequantize(shape=(256, 1), qmin=-128, qmax=127, symmetric=True)
+              (bias): None
+            )
+            (input_quantizers): ModuleList(
+              (0): None
+            )
+            (output_quantizers): ModuleList(
+              (0): None
+            )
+          )
+          (3): QuantizedReLU(
+            inplace=True
+            (param_quantizers): ModuleDict()
+            (input_quantizers): ModuleList(
+              (0): None
+            )
+            (output_quantizers): ModuleList(
+              (0): QuantizeDequantize(shape=(), qmin=-128, qmax=127, symmetric=True)
+            )
+          )
+          (norm): QuantizedLayerNorm(
+            (256,), eps=1e-05, elementwise_affine=True
+            (param_quantizers): ModuleDict(
+              (weight): QuantizeDequantize(shape=(256,), qmin=0, qmax=255, symmetric=False)
+              (bias): None
+            )
+            (input_quantizers): ModuleList(
+              (0): None
+            )
+            (output_quantizers): ModuleList(
+              (0): QuantizeDequantize(shape=(), qmin=-128, qmax=127, symmetric=True)
+            )
+          )
+        )
+      )
+      (cls_branches): ModuleList(
+        (0): Sequential(
+          (0): QuantizedLinear(
+            in_features=256, out_features=256, bias=True
+            (param_quantizers): ModuleDict(
+              (weight): QuantizeDequantize(shape=(), qmin=-128, qmax=127, symmetric=True)
+              (bias): None
+            )
+            (input_quantizers): ModuleList(
+              (0): None
+            )
+            (output_quantizers): ModuleList(
+              (0): None
+            )
+          )
+          (1): QuantizedLayerNorm(
+            (256,), eps=1e-05, elementwise_affine=True
+            (param_quantizers): ModuleDict(
+              (weight): QuantizeDequantize(shape=(), qmin=0, qmax=255, symmetric=False)
+              (bias): None
+            )
+            (input_quantizers): ModuleList(
+              (0): None
+            )
+            (output_quantizers): ModuleList(
+              (0): None
+            )
+          )
+          (2): QuantizedReLU(
+            inplace=True
+            (param_quantizers): ModuleDict()
+            (input_quantizers): ModuleList(
+              (0): None
+            )
+            (output_quantizers): ModuleList(
+              (0): None
+            )
+          )
+          (3): QuantizedLinear(
+            in_features=256, out_features=256, bias=True
+            (param_quantizers): ModuleDict(
+              (weight): QuantizeDequantize(shape=(), qmin=-128, qmax=127, symmetric=True)
+              (bias): None
+            )
+            (input_quantizers): ModuleList(
+              (0): None
+            )
+            (output_quantizers): ModuleList(
+              (0): None
+            )
+          )
+          (4): QuantizedLayerNorm(
+            (256,), eps=1e-05, elementwise_affine=True
+            (param_quantizers): ModuleDict(
+              (weight): QuantizeDequantize(shape=(), qmin=0, qmax=255, symmetric=False)
+              (bias): None
+            )
+            (input_quantizers): ModuleList(
+              (0): None
+            )
+            (output_quantizers): ModuleList(
+              (0): None
+            )
+          )
+          (5): QuantizedReLU(
+            inplace=True
+            (param_quantizers): ModuleDict()
+            (input_quantizers): ModuleList(
+              (0): None
+            )
+            (output_quantizers): ModuleList(
+              (0): None
+            )
+          )
+          (6): QuantizedLinear(
+            in_features=256, out_features=10, bias=True
+            (param_quantizers): ModuleDict(
+              (weight): QuantizeDequantize(shape=(), qmin=-128, qmax=127, symmetric=True)
+              (bias): None
+            )
+            (input_quantizers): ModuleList(
+              (0): None
+            )
+            (output_quantizers): ModuleList(
+              (0): None
+            )
+          )
+        )
+      )
+      (reg_branches): ModuleList(
+        (0): Sequential(
+          (0): QuantizedLinear(
+            in_features=256, out_features=256, bias=True
+            (param_quantizers): ModuleDict(
+              (weight): QuantizeDequantize(shape=(), qmin=-128, qmax=127, symmetric=True)
+              (bias): None
+            )
+            (input_quantizers): ModuleList(
+              (0): None
+            )
+            (output_quantizers): ModuleList(
+              (0): None
+            )
+          )
+          (1): QuantizedReLU(
+            (param_quantizers): ModuleDict()
+            (input_quantizers): ModuleList(
+              (0): None
+            )
+            (output_quantizers): ModuleList(
+              (0): None
+            )
+          )
+          (2): QuantizedLinear(
+            in_features=256, out_features=256, bias=True
+            (param_quantizers): ModuleDict(
+              (weight): QuantizeDequantize(shape=(), qmin=-128, qmax=127, symmetric=True)
+              (bias): None
+            )
+            (input_quantizers): ModuleList(
+              (0): None
+            )
+            (output_quantizers): ModuleList(
+              (0): None
+            )
+          )
+          (3): QuantizedReLU(
+            (param_quantizers): ModuleDict()
+            (input_quantizers): ModuleList(
+              (0): None
+            )
+            (output_quantizers): ModuleList(
+              (0): None
+            )
+          )
+          (4): QuantizedLinear(
+            in_features=256, out_features=10, bias=True
+            (param_quantizers): ModuleDict(
+              (weight): QuantizeDequantize(shape=(), qmin=-128, qmax=127, symmetric=True)
+              (bias): None
+            )
+            (input_quantizers): ModuleList(
+              (0): None
+            )
+            (output_quantizers): ModuleList(
+              (0): None
+            )
+          )
+        )
+      )
+      (traj_branches): ModuleList(
+        (0): Sequential(
+          (0): QuantizedLinear(
+            in_features=512, out_features=512, bias=True
+            (param_quantizers): ModuleDict(
+              (weight): QuantizeDequantize(shape=(), qmin=-128, qmax=127, symmetric=True)
+              (bias): None
+            )
+            (input_quantizers): ModuleList(
+              (0): None
+            )
+            (output_quantizers): ModuleList(
+              (0): None
+            )
+          )
+          (1): QuantizedReLU(
+            (param_quantizers): ModuleDict()
+            (input_quantizers): ModuleList(
+              (0): None
+            )
+            (output_quantizers): ModuleList(
+              (0): None
+            )
+          )
+          (2): QuantizedLinear(
+            in_features=512, out_features=512, bias=True
+            (param_quantizers): ModuleDict(
+              (weight): QuantizeDequantize(shape=(), qmin=-128, qmax=127, symmetric=True)
+              (bias): None
+            )
+            (input_quantizers): ModuleList(
+              (0): None
+            )
+            (output_quantizers): ModuleList(
+              (0): None
+            )
+          )
+          (3): QuantizedReLU(
+            (param_quantizers): ModuleDict()
+            (input_quantizers): ModuleList(
+              (0): None
+            )
+            (output_quantizers): ModuleList(
+              (0): None
+            )
+          )
+          (4): QuantizedLinear(
+            in_features=512, out_features=12, bias=True
+            (param_quantizers): ModuleDict(
+              (weight): QuantizeDequantize(shape=(), qmin=-128, qmax=127, symmetric=True)
+              (bias): None
+            )
+            (input_quantizers): ModuleList(
+              (0): None
+            )
+            (output_quantizers): ModuleList(
+              (0): None
+            )
+          )
+        )
+      )
+      (traj_cls_branches): ModuleList(
+        (0): Sequential(
+          (0): QuantizedLinear(
+            in_features=512, out_features=512, bias=True
+            (param_quantizers): ModuleDict(
+              (weight): QuantizeDequantize(shape=(), qmin=-128, qmax=127, symmetric=True)
+              (bias): None
+            )
+            (input_quantizers): ModuleList(
+              (0): None
+            )
+            (output_quantizers): ModuleList(
+              (0): None
+            )
+          )
+          (1): QuantizedLayerNorm(
+            (512,), eps=1e-05, elementwise_affine=True
+            (param_quantizers): ModuleDict(
+              (weight): QuantizeDequantize(shape=(), qmin=0, qmax=255, symmetric=False)
+              (bias): None
+            )
+            (input_quantizers): ModuleList(
+              (0): None
+            )
+            (output_quantizers): ModuleList(
+              (0): None
+            )
+          )
+          (2): QuantizedReLU(
+            inplace=True
+            (param_quantizers): ModuleDict()
+            (input_quantizers): ModuleList(
+              (0): None
+            )
+            (output_quantizers): ModuleList(
+              (0): None
+            )
+          )
+          (3): QuantizedLinear(
+            in_features=512, out_features=512, bias=True
+            (param_quantizers): ModuleDict(
+              (weight): QuantizeDequantize(shape=(), qmin=-128, qmax=127, symmetric=True)
+              (bias): None
+            )
+            (input_quantizers): ModuleList(
+              (0): None
+            )
+            (output_quantizers): ModuleList(
+              (0): None
+            )
+          )
+          (4): QuantizedLayerNorm(
+            (512,), eps=1e-05, elementwise_affine=True
+            (param_quantizers): ModuleDict(
+              (weight): QuantizeDequantize(shape=(), qmin=0, qmax=255, symmetric=False)
+              (bias): None
+            )
+            (input_quantizers): ModuleList(
+              (0): None
+            )
+            (output_quantizers): ModuleList(
+              (0): None
+            )
+          )
+          (5): QuantizedReLU(
+            inplace=True
+            (param_quantizers): ModuleDict()
+            (input_quantizers): ModuleList(
+              (0): None
+            )
+            (output_quantizers): ModuleList(
+              (0): None
+            )
+          )
+          (6): QuantizedLinear(
+            in_features=512, out_features=1, bias=True
+            (param_quantizers): ModuleDict(
+              (weight): QuantizeDequantize(shape=(), qmin=-128, qmax=127, symmetric=True)
+              (bias): None
+            )
+            (input_quantizers): ModuleList(
+              (0): None
+            )
+            (output_quantizers): ModuleList(
+              (0): None
+            )
+          )
+        )
+      )
+      (map_cls_branches): ModuleList(
+        (0): Sequential(
+          (0): QuantizedLinear(
+            in_features=256, out_features=256, bias=True
+            (param_quantizers): ModuleDict(
+              (weight): QuantizeDequantize(shape=(), qmin=-128, qmax=127, symmetric=True)
+              (bias): None
+            )
+            (input_quantizers): ModuleList(
+              (0): None
+            )
+            (output_quantizers): ModuleList(
+              (0): None
+            )
+          )
+          (1): QuantizedLayerNorm(
+            (256,), eps=1e-05, elementwise_affine=True
+            (param_quantizers): ModuleDict(
+              (weight): QuantizeDequantize(shape=(), qmin=0, qmax=255, symmetric=False)
+              (bias): None
+            )
+            (input_quantizers): ModuleList(
+              (0): None
+            )
+            (output_quantizers): ModuleList(
+              (0): None
+            )
+          )
+          (2): QuantizedReLU(
+            inplace=True
+            (param_quantizers): ModuleDict()
+            (input_quantizers): ModuleList(
+              (0): None
+            )
+            (output_quantizers): ModuleList(
+              (0): None
+            )
+          )
+          (3): QuantizedLinear(
+            in_features=256, out_features=256, bias=True
+            (param_quantizers): ModuleDict(
+              (weight): QuantizeDequantize(shape=(), qmin=-128, qmax=127, symmetric=True)
+              (bias): None
+            )
+            (input_quantizers): ModuleList(
+              (0): None
+            )
+            (output_quantizers): ModuleList(
+              (0): None
+            )
+          )
+          (4): QuantizedLayerNorm(
+            (256,), eps=1e-05, elementwise_affine=True
+            (param_quantizers): ModuleDict(
+              (weight): QuantizeDequantize(shape=(), qmin=0, qmax=255, symmetric=False)
+              (bias): None
+            )
+            (input_quantizers): ModuleList(
+              (0): None
+            )
+            (output_quantizers): ModuleList(
+              (0): None
+            )
+          )
+          (5): QuantizedReLU(
+            inplace=True
+            (param_quantizers): ModuleDict()
+            (input_quantizers): ModuleList(
+              (0): None
+            )
+            (output_quantizers): ModuleList(
+              (0): None
+            )
+          )
+          (6): QuantizedLinear(
+            in_features=256, out_features=3, bias=True
+            (param_quantizers): ModuleDict(
+              (weight): QuantizeDequantize(shape=(), qmin=-128, qmax=127, symmetric=True)
+              (bias): None
+            )
+            (input_quantizers): ModuleList(
+              (0): None
+            )
+            (output_quantizers): ModuleList(
+              (0): None
+            )
+          )
+        )
+      )
+      (map_reg_branches): ModuleList(
+        (0): Sequential(
+          (0): QuantizedLinear(
+            in_features=256, out_features=256, bias=True
+            (param_quantizers): ModuleDict(
+              (weight): QuantizeDequantize(shape=(), qmin=-128, qmax=127, symmetric=True)
+              (bias): None
+            )
+            (input_quantizers): ModuleList(
+              (0): None
+            )
+            (output_quantizers): ModuleList(
+              (0): None
+            )
+          )
+          (1): QuantizedReLU(
+            (param_quantizers): ModuleDict()
+            (input_quantizers): ModuleList(
+              (0): None
+            )
+            (output_quantizers): ModuleList(
+              (0): None
+            )
+          )
+          (2): QuantizedLinear(
+            in_features=256, out_features=256, bias=True
+            (param_quantizers): ModuleDict(
+              (weight): QuantizeDequantize(shape=(), qmin=-128, qmax=127, symmetric=True)
+              (bias): None
+            )
+            (input_quantizers): ModuleList(
+              (0): None
+            )
+            (output_quantizers): ModuleList(
+              (0): None
+            )
+          )
+          (3): QuantizedReLU(
+            (param_quantizers): ModuleDict()
+            (input_quantizers): ModuleList(
+              (0): None
+            )
+            (output_quantizers): ModuleList(
+              (0): None
+            )
+          )
+          (4): QuantizedLinear(
+            in_features=256, out_features=2, bias=True
+            (param_quantizers): ModuleDict(
+              (weight): QuantizeDequantize(shape=(), qmin=-128, qmax=127, symmetric=True)
+              (bias): None
+            )
+            (input_quantizers): ModuleList(
+              (0): None
+            )
+            (output_quantizers): ModuleList(
+              (0): None
+            )
+          )
+        )
+      )
+      (bev_embedding): QuantizedEmbedding(
+        10000, 256
+        (param_quantizers): ModuleDict(
+          (weight): QuantizeDequantize(shape=(), qmin=-128, qmax=127, symmetric=True)
+        )
+        (input_quantizers): ModuleList()
+        (output_quantizers): ModuleList(
+          (0): None
+        )
+      )
+      (query_embedding): QuantizedEmbedding(
+        300, 512
+        (param_quantizers): ModuleDict(
+          (weight): QuantizeDequantize(shape=(), qmin=-128, qmax=127, symmetric=True)
+        )
+        (input_quantizers): ModuleList()
+        (output_quantizers): ModuleList(
+          (0): None
+        )
+      )
+      (map_instance_embedding): QuantizedEmbedding(
+        100, 512
+        (param_quantizers): ModuleDict(
+          (weight): QuantizeDequantize(shape=(), qmin=-128, qmax=127, symmetric=True)
+        )
+        (input_quantizers): ModuleList()
+        (output_quantizers): ModuleList(
+          (0): None
+        )
+      )
+      (map_pts_embedding): QuantizedEmbedding(
+        20, 512
+        (param_quantizers): ModuleDict(
+          (weight): QuantizeDequantize(shape=(), qmin=-128, qmax=127, symmetric=True)
+        )
+        (input_quantizers): ModuleList()
+        (output_quantizers): ModuleList(
+          (0): None
+        )
+      )
+      (ego_query): QuantizedEmbedding(
+        1, 256
+        (param_quantizers): ModuleDict(
+          (weight): QuantizeDequantize(shape=(), qmin=-128, qmax=127, symmetric=True)
+        )
+        (input_quantizers): ModuleList()
+        (output_quantizers): ModuleList(
+          (0): None
+        )
+      )
+      (ego_fut_decoder): Sequential(
+        (0): QuantizedLinear(
+          in_features=256, out_features=256, bias=True
+          (param_quantizers): ModuleDict(
+            (weight): QuantizeDequantize(shape=(256, 1), qmin=-128, qmax=127, symmetric=True)
+            (bias): None
+          )
+          (input_quantizers): ModuleList(
+            (0): None
+          )
+          (output_quantizers): ModuleList(
+            (0): None
+          )
+        )
+        (1): QuantizedReLU(
+          (param_quantizers): ModuleDict()
+          (input_quantizers): ModuleList(
+            (0): None
+          )
+          (output_quantizers): ModuleList(
+            (0): QuantizeDequantize(shape=(), qmin=-128, qmax=127, symmetric=True)
+          )
+        )
+        (2): QuantizedLinear(
+          in_features=256, out_features=256, bias=True
+          (param_quantizers): ModuleDict(
+            (weight): QuantizeDequantize(shape=(256, 1), qmin=-128, qmax=127, symmetric=True)
+            (bias): None
+          )
+          (input_quantizers): ModuleList(
+            (0): None
+          )
+          (output_quantizers): ModuleList(
+            (0): None
+          )
+        )
+        (3): QuantizedReLU(
+          (param_quantizers): ModuleDict()
+          (input_quantizers): ModuleList(
+            (0): None
+          )
+          (output_quantizers): ModuleList(
+            (0): QuantizeDequantize(shape=(), qmin=-128, qmax=127, symmetric=True)
+          )
+        )
+        (4): QuantizedLinear(
+          in_features=256, out_features=2, bias=True
+          (param_quantizers): ModuleDict(
+            (weight): QuantizeDequantize(shape=(2, 1), qmin=-128, qmax=127, symmetric=True)
+            (bias): None
+          )
+          (input_quantizers): ModuleList(
+            (0): None
+          )
+          (output_quantizers): ModuleList(
+            (0): None
+          )
+        )
+      )
+      (navi_embedding): QuantizedEmbedding(
+        3, 256
+        (param_quantizers): ModuleDict(
+          (weight): QuantizeDequantize(shape=(), qmin=-128, qmax=127, symmetric=True)
+        )
+        (input_quantizers): ModuleList()
+        (output_quantizers): ModuleList(
+          (0): None
+        )
+      )
+      (navi_se): SELayer(
+        (mlp_reduce): QuantizedLinear(
+          in_features=256, out_features=256, bias=True
+          (param_quantizers): ModuleDict(
+            (weight): QuantizeDequantize(shape=(256, 1), qmin=-128, qmax=127, symmetric=True)
+            (bias): None
+          )
+          (input_quantizers): ModuleList(
+            (0): None
+          )
+          (output_quantizers): ModuleList(
+            (0): None
+          )
+        )
+        (act1): QuantizedReLU(
+          (param_quantizers): ModuleDict()
+          (input_quantizers): ModuleList(
+            (0): None
+          )
+          (output_quantizers): ModuleList(
+            (0): QuantizeDequantize(shape=(), qmin=-128, qmax=127, symmetric=True)
+          )
+        )
+        (mlp_expand): QuantizedLinear(
+          in_features=256, out_features=256, bias=True
+          (param_quantizers): ModuleDict(
+            (weight): QuantizeDequantize(shape=(256, 1), qmin=-128, qmax=127, symmetric=True)
+            (bias): None
+          )
+          (input_quantizers): ModuleList(
+            (0): None
+          )
+          (output_quantizers): ModuleList(
+            (0): QuantizeDequantize(shape=(), qmin=-128, qmax=127, symmetric=True)
+          )
+        )
+        (gate): QuantizedSigmoid(
+          (param_quantizers): ModuleDict()
+          (input_quantizers): ModuleList(
+            (0): None
+          )
+          (output_quantizers): ModuleList(
+            (0): QuantizeDequantize(shape=(), qmin=-128, qmax=127, symmetric=True)
+          )
+        )
+      )
+      (way_point): QuantizedEmbedding(
+        18, 512
+        (param_quantizers): ModuleDict(
+          (weight): QuantizeDequantize(shape=(), qmin=-128, qmax=127, symmetric=True)
+        )
+        (input_quantizers): ModuleList()
+        (output_quantizers): ModuleList(
+          (0): None
+        )
+      )
+      (tokenlearner): TokenLearnerV11(
+        (layer_norm): QuantizedGroupNorm(
+          1, 512, eps=1e-06, affine=True
+          (param_quantizers): ModuleDict(
+            (weight): QuantizeDequantize(shape=(512,), qmin=-128, qmax=127, symmetric=True)
+            (bias): None
+          )
+          (input_quantizers): ModuleList(
+            (0): None
+          )
+          (output_quantizers): ModuleList(
+            (0): QuantizeDequantize(shape=(), qmin=-128, qmax=127, symmetric=True)
+          )
+        )
+        (mlp): MlpBlock(
+          (fc1): QuantizedLinear(
+            in_features=512, out_features=64, bias=True
+            (param_quantizers): ModuleDict(
+              (weight): QuantizeDequantize(shape=(64, 1), qmin=-128, qmax=127, symmetric=True)
+              (bias): None
+            )
+            (input_quantizers): ModuleList(
+              (0): None
+            )
+            (output_quantizers): ModuleList(
+              (0): QuantizeDequantize(shape=(), qmin=-128, qmax=127, symmetric=True)
+            )
+          )
+          (fc2): QuantizedLinear(
+            in_features=64, out_features=16, bias=True
+            (param_quantizers): ModuleDict(
+              (weight): QuantizeDequantize(shape=(16, 1), qmin=-128, qmax=127, symmetric=True)
+              (bias): None
+            )
+            (input_quantizers): ModuleList(
+              (0): None
+            )
+            (output_quantizers): ModuleList(
+              (0): QuantizeDequantize(shape=(), qmin=-128, qmax=127, symmetric=True)
+            )
+          )
+          (dropout): QuantizedDropout(
+            p=0.0, inplace=False
+            (param_quantizers): ModuleDict()
+            (input_quantizers): ModuleList(
+              (0): None
+            )
+            (output_quantizers): ModuleList(
+              (0): None
+            )
+          )
+          (dropout2): QuantizedDropout(
+            p=0.0, inplace=False
+            (param_quantizers): ModuleDict()
+            (input_quantizers): ModuleList(
+              (0): None
+            )
+            (output_quantizers): ModuleList(
+              (0): None
+            )
+          )
+          (gelu): QuantizedGELU(
+            approximate='none'
+            (param_quantizers): ModuleDict()
+            (input_quantizers): ModuleList(
+              (0): None
+            )
+            (output_quantizers): ModuleList(
+              (0): QuantizeDequantize(shape=(), qmin=-128, qmax=127, symmetric=True)
+            )
+          )
+          (softmax): QuantizedSoftmax(
+            dim=-1
+            (param_quantizers): ModuleDict()
+            (input_quantizers): ModuleList(
+              (0): None
+            )
+            (output_quantizers): ModuleList(
+              (0): None
+            )
+          )
+        )
+        (softmax): QuantizedSoftmax(
+          dim=-1
+          (param_quantizers): ModuleDict()
+          (input_quantizers): ModuleList(
+            (0): None
+          )
+          (output_quantizers): ModuleList(
+            (0): QuantizeDequantize(shape=(), qmin=-128, qmax=127, symmetric=True)
+          )
+        )
+      )
+      (latent_decoder): CustomTransformerDecoder(
+        (layers): ModuleList(
+          (0-2): 3 x BaseTransformerLayer(
+            (attentions): ModuleList(
+              (0): MultiheadAttention(
+                (attn): QuantizedMultiheadAttention(
+                  (out_proj): QuantizedLinear(
+                    in_features=256, out_features=256, bias=True
+                    (param_quantizers): ModuleDict(
+                      (weight): QuantizeDequantize(shape=(256, 1), qmin=-128, qmax=127, symmetric=True)
+                      (bias): None
+                    )
+                    (input_quantizers): ModuleList(
+                      (0): None
+                    )
+                    (output_quantizers): ModuleList(
+                      (0): None
+                    )
+                  )
+                  (param_quantizers): ModuleDict(
+                    (in_proj_weight): QuantizeDequantize(shape=(), qmin=-128, qmax=127, symmetric=True)
+                    (in_proj_bias): QuantizeDequantize(shape=(), qmin=-128, qmax=127, symmetric=True)
+                  )
+                  (input_quantizers): ModuleList()
+                  (output_quantizers): ModuleList()
+                  (q_proj): QuantizedLinear(
+                    in_features=256, out_features=256, bias=True
+                    (param_quantizers): ModuleDict(
+                      (weight): QuantizeDequantize(shape=(256, 1), qmin=-128, qmax=127, symmetric=True)
+                      (bias): None
+                    )
+                    (input_quantizers): ModuleList(
+                      (0): QuantizeDequantize(shape=(), qmin=-128, qmax=127, symmetric=True)
+                    )
+                    (output_quantizers): ModuleList(
+                      (0): QuantizeDequantize(shape=(), qmin=-128, qmax=127, symmetric=True)
+                    )
+                  )
+                  (k_proj): QuantizedLinear(
+                    in_features=256, out_features=256, bias=True
+                    (param_quantizers): ModuleDict(
+                      (weight): QuantizeDequantize(shape=(256, 1), qmin=-128, qmax=127, symmetric=True)
+                      (bias): None
+                    )
+                    (input_quantizers): ModuleList(
+                      (0): QuantizeDequantize(shape=(), qmin=-128, qmax=127, symmetric=True)
+                    )
+                    (output_quantizers): ModuleList(
+                      (0): QuantizeDequantize(shape=(), qmin=-128, qmax=127, symmetric=True)
+                    )
+                  )
+                  (v_proj): QuantizedLinear(
+                    in_features=256, out_features=256, bias=True
+                    (param_quantizers): ModuleDict(
+                      (weight): QuantizeDequantize(shape=(256, 1), qmin=-128, qmax=127, symmetric=True)
+                      (bias): None
+                    )
+                    (input_quantizers): ModuleList(
+                      (0): None
+                    )
+                    (output_quantizers): ModuleList(
+                      (0): None
+                    )
+                  )
+                  (qk_matmul): QuantizedMatMul(
+                    (param_quantizers): ModuleDict()
+                    (input_quantizers): ModuleList(
+                      (0-1): 2 x None
+                    )
+                    (output_quantizers): ModuleList(
+                      (0): None
+                    )
+                  )
+                  (mask_add): QuantizedAdd(
+                    (param_quantizers): ModuleDict()
+                    (input_quantizers): ModuleList(
+                      (0-1): 2 x None
+                    )
+                    (output_quantizers): ModuleList(
+                      (0): None
+                    )
+                  )
+                  (key_padding_mask_add): QuantizedAdd(
+                    (param_quantizers): ModuleDict()
+                    (input_quantizers): ModuleList(
+                      (0-1): 2 x None
+                    )
+                    (output_quantizers): ModuleList(
+                      (0): None
+                    )
+                  )
+                  (softmax): QuantizedSoftmax(
+                    dim=-1
+                    (param_quantizers): ModuleDict()
+                    (input_quantizers): ModuleList(
+                      (0): QuantizeDequantize(shape=(), qmin=-128, qmax=127, symmetric=True)
+                    )
+                    (output_quantizers): ModuleList(
+                      (0): QuantizeDequantize(shape=(), qmin=-128, qmax=127, symmetric=True)
+                    )
+                  )
+                  (qkv_matmul): QuantizedMatMul(
+                    (param_quantizers): ModuleDict()
+                    (input_quantizers): ModuleList(
+                      (0-1): 2 x None
+                    )
+                    (output_quantizers): ModuleList(
+                      (0): None
+                    )
+                  )
+                  (mean): QuantizedMean(
+                    (param_quantizers): ModuleDict()
+                    (input_quantizers): ModuleList(
+                      (0): None
+                    )
+                    (output_quantizers): ModuleList(
+                      (0): None
+                    )
+                  )
+                  (cat_bias_k): QuantizedConcat(
+                    (param_quantizers): ModuleDict()
+                    (input_quantizers): ModuleList(
+                      (0): None
+                    )
+                    (output_quantizers): ModuleList(
+                      (0): None
+                    )
+                  )
+                  (cat_bias_v): QuantizedConcat(
+                    (param_quantizers): ModuleDict()
+                    (input_quantizers): ModuleList(
+                      (0): None
+                    )
+                    (output_quantizers): ModuleList(
+                      (0): None
+                    )
+                  )
+                )
+                (proj_drop): QuantizedDropout(
+                  p=0.0, inplace=False
+                  (param_quantizers): ModuleDict()
+                  (input_quantizers): ModuleList(
+                    (0): None
+                  )
+                  (output_quantizers): ModuleList(
+                    (0): None
+                  )
+                )
+                (dropout_layer): Dropout(p=0.0, inplace=False)
+              )
+            )
+            (ffns): ModuleList(
+              (0): FFN(
+                (activate): QuantizedReLU(
+                  inplace=True
+                  (param_quantizers): ModuleDict()
+                  (input_quantizers): ModuleList(
+                    (0): None
+                  )
+                  (output_quantizers): ModuleList(
+                    (0): None
+                  )
+                )
+                (layers): Sequential(
+                  (0): Sequential(
+                    (0): QuantizedLinear(
+                      in_features=256, out_features=512, bias=True
+                      (param_quantizers): ModuleDict(
+                        (weight): QuantizeDequantize(shape=(512, 1), qmin=-128, qmax=127, symmetric=True)
+                        (bias): None
+                      )
+                      (input_quantizers): ModuleList(
+                        (0): None
+                      )
+                      (output_quantizers): ModuleList(
+                        (0): None
+                      )
+                    )
+                    (1): QuantizedReLU(
+                      inplace=True
+                      (param_quantizers): ModuleDict()
+                      (input_quantizers): ModuleList(
+                        (0): None
+                      )
+                      (output_quantizers): ModuleList(
+                        (0): QuantizeDequantize(shape=(), qmin=-128, qmax=127, symmetric=True)
+                      )
+                    )
+                    (2): QuantizedDropout(
+                      p=0.0, inplace=False
+                      (param_quantizers): ModuleDict()
+                      (input_quantizers): ModuleList(
+                        (0): None
+                      )
+                      (output_quantizers): ModuleList(
+                        (0): None
+                      )
+                    )
+                  )
+                  (1): QuantizedLinear(
+                    in_features=512, out_features=256, bias=True
+                    (param_quantizers): ModuleDict(
+                      (weight): QuantizeDequantize(shape=(256, 1), qmin=-128, qmax=127, symmetric=True)
+                      (bias): None
+                    )
+                    (input_quantizers): ModuleList(
+                      (0): None
+                    )
+                    (output_quantizers): ModuleList(
+                      (0): None
+                    )
+                  )
+                  (2): QuantizedDropout(
+                    p=0.0, inplace=False
+                    (param_quantizers): ModuleDict()
+                    (input_quantizers): ModuleList(
+                      (0): None
+                    )
+                    (output_quantizers): ModuleList(
+                      (0): None
+                    )
+                  )
+                )
+                (dropout_layer): Identity()
+              )
+            )
+            (norms): ModuleList(
+              (0-1): 2 x QuantizedLayerNorm(
+                (256,), eps=1e-05, elementwise_affine=True
+                (param_quantizers): ModuleDict(
+                  (weight): QuantizeDequantize(shape=(256,), qmin=0, qmax=255, symmetric=False)
+                  (bias): None
+                )
+                (input_quantizers): ModuleList(
+                  (0): QuantizeDequantize(shape=(), qmin=-128, qmax=127, symmetric=True)
+                )
+                (output_quantizers): ModuleList(
+                  (0): QuantizeDequantize(shape=(), qmin=-128, qmax=127, symmetric=True)
+                )
+              )
+            )
+          )
+        )
+      )
+      (way_decoder): CustomTransformerDecoder(
+        (layers): ModuleList(
+          (0): BaseTransformerLayer(
+            (attentions): ModuleList(
+              (0): MultiheadAttention(
+                (attn): QuantizedMultiheadAttention(
+                  (out_proj): QuantizedLinear(
+                    in_features=256, out_features=256, bias=True
+                    (param_quantizers): ModuleDict(
+                      (weight): QuantizeDequantize(shape=(256, 1), qmin=-128, qmax=127, symmetric=True)
+                      (bias): None
+                    )
+                    (input_quantizers): ModuleList(
+                      (0): None
+                    )
+                    (output_quantizers): ModuleList(
+                      (0): None
+                    )
+                  )
+                  (param_quantizers): ModuleDict(
+                    (in_proj_weight): QuantizeDequantize(shape=(), qmin=-128, qmax=127, symmetric=True)
+                    (in_proj_bias): QuantizeDequantize(shape=(), qmin=-128, qmax=127, symmetric=True)
+                  )
+                  (input_quantizers): ModuleList()
+                  (output_quantizers): ModuleList()
+                  (q_proj): QuantizedLinear(
+                    in_features=256, out_features=256, bias=True
+                    (param_quantizers): ModuleDict(
+                      (weight): QuantizeDequantize(shape=(256, 1), qmin=-128, qmax=127, symmetric=True)
+                      (bias): None
+                    )
+                    (input_quantizers): ModuleList(
+                      (0): QuantizeDequantize(shape=(), qmin=-128, qmax=127, symmetric=True)
+                    )
+                    (output_quantizers): ModuleList(
+                      (0): QuantizeDequantize(shape=(), qmin=-128, qmax=127, symmetric=True)
+                    )
+                  )
+                  (k_proj): QuantizedLinear(
+                    in_features=256, out_features=256, bias=True
+                    (param_quantizers): ModuleDict(
+                      (weight): QuantizeDequantize(shape=(256, 1), qmin=-128, qmax=127, symmetric=True)
+                      (bias): None
+                    )
+                    (input_quantizers): ModuleList(
+                      (0): QuantizeDequantize(shape=(), qmin=-128, qmax=127, symmetric=True)
+                    )
+                    (output_quantizers): ModuleList(
+                      (0): QuantizeDequantize(shape=(), qmin=-128, qmax=127, symmetric=True)
+                    )
+                  )
+                  (v_proj): QuantizedLinear(
+                    in_features=256, out_features=256, bias=True
+                    (param_quantizers): ModuleDict(
+                      (weight): QuantizeDequantize(shape=(256, 1), qmin=-128, qmax=127, symmetric=True)
+                      (bias): None
+                    )
+                    (input_quantizers): ModuleList(
+                      (0): None
+                    )
+                    (output_quantizers): ModuleList(
+                      (0): None
+                    )
+                  )
+                  (qk_matmul): QuantizedMatMul(
+                    (param_quantizers): ModuleDict()
+                    (input_quantizers): ModuleList(
+                      (0-1): 2 x None
+                    )
+                    (output_quantizers): ModuleList(
+                      (0): None
+                    )
+                  )
+                  (mask_add): QuantizedAdd(
+                    (param_quantizers): ModuleDict()
+                    (input_quantizers): ModuleList(
+                      (0-1): 2 x None
+                    )
+                    (output_quantizers): ModuleList(
+                      (0): None
+                    )
+                  )
+                  (key_padding_mask_add): QuantizedAdd(
+                    (param_quantizers): ModuleDict()
+                    (input_quantizers): ModuleList(
+                      (0-1): 2 x None
+                    )
+                    (output_quantizers): ModuleList(
+                      (0): None
+                    )
+                  )
+                  (softmax): QuantizedSoftmax(
+                    dim=-1
+                    (param_quantizers): ModuleDict()
+                    (input_quantizers): ModuleList(
+                      (0): QuantizeDequantize(shape=(), qmin=-128, qmax=127, symmetric=True)
+                    )
+                    (output_quantizers): ModuleList(
+                      (0): QuantizeDequantize(shape=(), qmin=-128, qmax=127, symmetric=True)
+                    )
+                  )
+                  (qkv_matmul): QuantizedMatMul(
+                    (param_quantizers): ModuleDict()
+                    (input_quantizers): ModuleList(
+                      (0-1): 2 x None
+                    )
+                    (output_quantizers): ModuleList(
+                      (0): None
+                    )
+                  )
+                  (mean): QuantizedMean(
+                    (param_quantizers): ModuleDict()
+                    (input_quantizers): ModuleList(
+                      (0): None
+                    )
+                    (output_quantizers): ModuleList(
+                      (0): None
+                    )
+                  )
+                  (cat_bias_k): QuantizedConcat(
+                    (param_quantizers): ModuleDict()
+                    (input_quantizers): ModuleList(
+                      (0): None
+                    )
+                    (output_quantizers): ModuleList(
+                      (0): None
+                    )
+                  )
+                  (cat_bias_v): QuantizedConcat(
+                    (param_quantizers): ModuleDict()
+                    (input_quantizers): ModuleList(
+                      (0): None
+                    )
+                    (output_quantizers): ModuleList(
+                      (0): None
+                    )
+                  )
+                )
+                (proj_drop): QuantizedDropout(
+                  p=0.0, inplace=False
+                  (param_quantizers): ModuleDict()
+                  (input_quantizers): ModuleList(
+                    (0): None
+                  )
+                  (output_quantizers): ModuleList(
+                    (0): None
+                  )
+                )
+                (dropout_layer): Dropout(p=0.0, inplace=False)
+              )
+            )
+            (ffns): ModuleList(
+              (0): FFN(
+                (activate): QuantizedReLU(
+                  inplace=True
+                  (param_quantizers): ModuleDict()
+                  (input_quantizers): ModuleList(
+                    (0): None
+                  )
+                  (output_quantizers): ModuleList(
+                    (0): None
+                  )
+                )
+                (layers): Sequential(
+                  (0): Sequential(
+                    (0): QuantizedLinear(
+                      in_features=256, out_features=512, bias=True
+                      (param_quantizers): ModuleDict(
+                        (weight): QuantizeDequantize(shape=(512, 1), qmin=-128, qmax=127, symmetric=True)
+                        (bias): None
+                      )
+                      (input_quantizers): ModuleList(
+                        (0): None
+                      )
+                      (output_quantizers): ModuleList(
+                        (0): None
+                      )
+                    )
+                    (1): QuantizedReLU(
+                      inplace=True
+                      (param_quantizers): ModuleDict()
+                      (input_quantizers): ModuleList(
+                        (0): None
+                      )
+                      (output_quantizers): ModuleList(
+                        (0): QuantizeDequantize(shape=(), qmin=-128, qmax=127, symmetric=True)
+                      )
+                    )
+                    (2): QuantizedDropout(
+                      p=0.0, inplace=False
+                      (param_quantizers): ModuleDict()
+                      (input_quantizers): ModuleList(
+                        (0): None
+                      )
+                      (output_quantizers): ModuleList(
+                        (0): None
+                      )
+                    )
+                  )
+                  (1): QuantizedLinear(
+                    in_features=512, out_features=256, bias=True
+                    (param_quantizers): ModuleDict(
+                      (weight): QuantizeDequantize(shape=(256, 1), qmin=-128, qmax=127, symmetric=True)
+                      (bias): None
+                    )
+                    (input_quantizers): ModuleList(
+                      (0): None
+                    )
+                    (output_quantizers): ModuleList(
+                      (0): None
+                    )
+                  )
+                  (2): QuantizedDropout(
+                    p=0.0, inplace=False
+                    (param_quantizers): ModuleDict()
+                    (input_quantizers): ModuleList(
+                      (0): None
+                    )
+                    (output_quantizers): ModuleList(
+                      (0): None
+                    )
+                  )
+                )
+                (dropout_layer): Identity()
+              )
+            )
+            (norms): ModuleList(
+              (0-1): 2 x QuantizedLayerNorm(
+                (256,), eps=1e-05, elementwise_affine=True
+                (param_quantizers): ModuleDict(
+                  (weight): QuantizeDequantize(shape=(256,), qmin=0, qmax=255, symmetric=False)
+                  (bias): None
+                )
+                (input_quantizers): ModuleList(
+                  (0): QuantizeDequantize(shape=(), qmin=-128, qmax=127, symmetric=True)
+                )
+                (output_quantizers): ModuleList(
+                  (0): QuantizeDequantize(shape=(), qmin=-128, qmax=127, symmetric=True)
+                )
+              )
+            )
+          )
+        )
+      )
+      (action_mln): MLN(
+        (reduce): Sequential(
+          (0): QuantizedLinear(
+            in_features=12, out_features=256, bias=True
+            (param_quantizers): ModuleDict(
+              (weight): QuantizeDequantize(shape=(), qmin=-128, qmax=127, symmetric=True)
+              (bias): None
+            )
+            (input_quantizers): ModuleList(
+              (0): None
+            )
+            (output_quantizers): ModuleList(
+              (0): None
+            )
+          )
+          (1): QuantizedReLU(
+            (param_quantizers): ModuleDict()
+            (input_quantizers): ModuleList(
+              (0): None
+            )
+            (output_quantizers): ModuleList(
+              (0): None
+            )
+          )
+        )
+        (gamma): QuantizedLinear(
+          in_features=256, out_features=256, bias=True
+          (param_quantizers): ModuleDict(
+            (weight): QuantizeDequantize(shape=(), qmin=-128, qmax=127, symmetric=True)
+            (bias): None
+          )
+          (input_quantizers): ModuleList(
+            (0): None
+          )
+          (output_quantizers): ModuleList(
+            (0): None
+          )
+        )
+        (beta): QuantizedLinear(
+          in_features=256, out_features=256, bias=True
+          (param_quantizers): ModuleDict(
+            (weight): QuantizeDequantize(shape=(), qmin=-128, qmax=127, symmetric=True)
+            (bias): None
+          )
+          (input_quantizers): ModuleList(
+            (0): None
+          )
+          (output_quantizers): ModuleList(
+            (0): None
+          )
+        )
+        (ln): QuantizedLayerNorm(
+          (256,), eps=1e-05, elementwise_affine=False
+          (param_quantizers): ModuleDict()
+          (input_quantizers): ModuleList(
+            (0): None
+          )
+          (output_quantizers): ModuleList(
+            (0): None
+          )
+        )
+      )
+      (pos_mln): MLN(
+        (reduce): Sequential(
+          (0): QuantizedLinear(
+            in_features=12, out_features=256, bias=True
+            (param_quantizers): ModuleDict(
+              (weight): QuantizeDequantize(shape=(), qmin=-128, qmax=127, symmetric=True)
+              (bias): None
+            )
+            (input_quantizers): ModuleList(
+              (0): None
+            )
+            (output_quantizers): ModuleList(
+              (0): None
+            )
+          )
+          (1): QuantizedReLU(
+            (param_quantizers): ModuleDict()
+            (input_quantizers): ModuleList(
+              (0): None
+            )
+            (output_quantizers): ModuleList(
+              (0): None
+            )
+          )
+        )
+        (gamma): QuantizedLinear(
+          in_features=256, out_features=256, bias=True
+          (param_quantizers): ModuleDict(
+            (weight): QuantizeDequantize(shape=(), qmin=-128, qmax=127, symmetric=True)
+            (bias): None
+          )
+          (input_quantizers): ModuleList(
+            (0): None
+          )
+          (output_quantizers): ModuleList(
+            (0): None
+          )
+        )
+        (beta): QuantizedLinear(
+          in_features=256, out_features=256, bias=True
+          (param_quantizers): ModuleDict(
+            (weight): QuantizeDequantize(shape=(), qmin=-128, qmax=127, symmetric=True)
+            (bias): None
+          )
+          (input_quantizers): ModuleList(
+            (0): None
+          )
+          (output_quantizers): ModuleList(
+            (0): None
+          )
+        )
+        (ln): QuantizedLayerNorm(
+          (256,), eps=1e-05, elementwise_affine=False
+          (param_quantizers): ModuleDict()
+          (input_quantizers): ModuleList(
+            (0): None
+          )
+          (output_quantizers): ModuleList(
+            (0): None
+          )
+        )
+      )
+      (loss_plan_reg): L1Loss()
+    )
+    (img_backbone): ResNet(
+      (conv1): QuantizedConv2d(
+        3, 64, kernel_size=(7, 7), stride=(2, 2), padding=(3, 3)
+        (param_quantizers): ModuleDict(
+          (weight): QuantizeDequantize(shape=(64, 1, 1, 1), qmin=-128, qmax=127, symmetric=True)
+          (bias): None
+        )
+        (input_quantizers): ModuleList(
+          (0): QuantizeDequantize(shape=(), qmin=-128, qmax=127, symmetric=True)
+        )
+        (output_quantizers): ModuleList(
+          (0): None
+        )
+      )
+      (bn1): Identity()
+      (relu): QuantizedReLU(
+        inplace=True
+        (param_quantizers): ModuleDict()
+        (input_quantizers): ModuleList(
+          (0): None
+        )
+        (output_quantizers): ModuleList(
+          (0): QuantizeDequantize(shape=(), qmin=-128, qmax=127, symmetric=True)
+        )
+      )
+      (maxpool): QuantizedMaxPool2d(
+        kernel_size=3, stride=2, padding=1, dilation=1, ceil_mode=False
+        (param_quantizers): ModuleDict()
+        (input_quantizers): ModuleList(
+          (0): None
+        )
+        (output_quantizers): ModuleList(
+          (0): None
+        )
+      )
+      (layer1): ResLayer(
+        (0): Bottleneck(
+          (conv1): QuantizedConv2d(
+            64, 64, kernel_size=(1, 1), stride=(1, 1)
+            (param_quantizers): ModuleDict(
+              (weight): QuantizeDequantize(shape=(64, 1, 1, 1), qmin=-128, qmax=127, symmetric=True)
+              (bias): None
+            )
+            (input_quantizers): ModuleList(
+              (0): None
+            )
+            (output_quantizers): ModuleList(
+              (0): None
+            )
+          )
+          (bn1): Identity()
+          (conv2): QuantizedConv2d(
+            64, 64, kernel_size=(3, 3), stride=(1, 1), padding=(1, 1)
+            (param_quantizers): ModuleDict(
+              (weight): QuantizeDequantize(shape=(64, 1, 1, 1), qmin=-128, qmax=127, symmetric=True)
+              (bias): None
+            )
+            (input_quantizers): ModuleList(
+              (0): None
+            )
+            (output_quantizers): ModuleList(
+              (0): None
+            )
+          )
+          (bn2): Identity()
+          (conv3): QuantizedConv2d(
+            64, 256, kernel_size=(1, 1), stride=(1, 1)
+            (param_quantizers): ModuleDict(
+              (weight): QuantizeDequantize(shape=(256, 1, 1, 1), qmin=-128, qmax=127, symmetric=True)
+              (bias): None
+            )
+            (input_quantizers): ModuleList(
+              (0): None
+            )
+            (output_quantizers): ModuleList(
+              (0): QuantizeDequantize(shape=(), qmin=-128, qmax=127, symmetric=True)
+            )
+          )
+          (bn3): Identity()
+          (relu1): QuantizedReLU(
+            inplace=True
+            (param_quantizers): ModuleDict()
+            (input_quantizers): ModuleList(
+              (0): None
+            )
+            (output_quantizers): ModuleList(
+              (0): QuantizeDequantize(shape=(), qmin=-128, qmax=127, symmetric=True)
+            )
+          )
+          (relu2): QuantizedReLU(
+            inplace=True
+            (param_quantizers): ModuleDict()
+            (input_quantizers): ModuleList(
+              (0): None
+            )
+            (output_quantizers): ModuleList(
+              (0): QuantizeDequantize(shape=(), qmin=-128, qmax=127, symmetric=True)
+            )
+          )
+          (relu3): QuantizedReLU(
+            inplace=True
+            (param_quantizers): ModuleDict()
+            (input_quantizers): ModuleList(
+              (0): None
+            )
+            (output_quantizers): ModuleList(
+              (0): QuantizeDequantize(shape=(), qmin=-128, qmax=127, symmetric=True)
+            )
+          )
+          (downsample): Sequential(
+            (0): QuantizedConv2d(
+              64, 256, kernel_size=(1, 1), stride=(1, 1)
+              (param_quantizers): ModuleDict(
+                (weight): QuantizeDequantize(shape=(256, 1, 1, 1), qmin=-128, qmax=127, symmetric=True)
+                (bias): None
+              )
+              (input_quantizers): ModuleList(
+                (0): None
+              )
+              (output_quantizers): ModuleList(
+                (0): QuantizeDequantize(shape=(), qmin=-128, qmax=127, symmetric=True)
+              )
+            )
+            (1): Identity()
+          )
+        )
+        init_cfg={'type': 'Constant', 'val': 0, 'override': {'name': 'norm3'}}
+        (1): Bottleneck(
+          (conv1): QuantizedConv2d(
+            256, 64, kernel_size=(1, 1), stride=(1, 1)
+            (param_quantizers): ModuleDict(
+              (weight): QuantizeDequantize(shape=(64, 1, 1, 1), qmin=-128, qmax=127, symmetric=True)
+              (bias): None
+            )
+            (input_quantizers): ModuleList(
+              (0): None
+            )
+            (output_quantizers): ModuleList(
+              (0): None
+            )
+          )
+          (bn1): Identity()
+          (conv2): QuantizedConv2d(
+            64, 64, kernel_size=(3, 3), stride=(1, 1), padding=(1, 1)
+            (param_quantizers): ModuleDict(
+              (weight): QuantizeDequantize(shape=(64, 1, 1, 1), qmin=-128, qmax=127, symmetric=True)
+              (bias): None
+            )
+            (input_quantizers): ModuleList(
+              (0): None
+            )
+            (output_quantizers): ModuleList(
+              (0): None
+            )
+          )
+          (bn2): Identity()
+          (conv3): QuantizedConv2d(
+            64, 256, kernel_size=(1, 1), stride=(1, 1)
+            (param_quantizers): ModuleDict(
+              (weight): QuantizeDequantize(shape=(256, 1, 1, 1), qmin=-128, qmax=127, symmetric=True)
+              (bias): None
+            )
+            (input_quantizers): ModuleList(
+              (0): None
+            )
+            (output_quantizers): ModuleList(
+              (0): QuantizeDequantize(shape=(), qmin=-128, qmax=127, symmetric=True)
+            )
+          )
+          (bn3): Identity()
+          (relu1): QuantizedReLU(
+            inplace=True
+            (param_quantizers): ModuleDict()
+            (input_quantizers): ModuleList(
+              (0): None
+            )
+            (output_quantizers): ModuleList(
+              (0): QuantizeDequantize(shape=(), qmin=-128, qmax=127, symmetric=True)
+            )
+          )
+          (relu2): QuantizedReLU(
+            inplace=True
+            (param_quantizers): ModuleDict()
+            (input_quantizers): ModuleList(
+              (0): None
+            )
+            (output_quantizers): ModuleList(
+              (0): QuantizeDequantize(shape=(), qmin=-128, qmax=127, symmetric=True)
+            )
+          )
+          (relu3): QuantizedReLU(
+            inplace=True
+            (param_quantizers): ModuleDict()
+            (input_quantizers): ModuleList(
+              (0): None
+            )
+            (output_quantizers): ModuleList(
+              (0): QuantizeDequantize(shape=(), qmin=-128, qmax=127, symmetric=True)
+            )
+          )
+        )
+        init_cfg={'type': 'Constant', 'val': 0, 'override': {'name': 'norm3'}}
+        (2): Bottleneck(
+          (conv1): QuantizedConv2d(
+            256, 64, kernel_size=(1, 1), stride=(1, 1)
+            (param_quantizers): ModuleDict(
+              (weight): QuantizeDequantize(shape=(64, 1, 1, 1), qmin=-128, qmax=127, symmetric=True)
+              (bias): None
+            )
+            (input_quantizers): ModuleList(
+              (0): None
+            )
+            (output_quantizers): ModuleList(
+              (0): None
+            )
+          )
+          (bn1): Identity()
+          (conv2): QuantizedConv2d(
+            64, 64, kernel_size=(3, 3), stride=(1, 1), padding=(1, 1)
+            (param_quantizers): ModuleDict(
+              (weight): QuantizeDequantize(shape=(64, 1, 1, 1), qmin=-128, qmax=127, symmetric=True)
+              (bias): None
+            )
+            (input_quantizers): ModuleList(
+              (0): None
+            )
+            (output_quantizers): ModuleList(
+              (0): None
+            )
+          )
+          (bn2): Identity()
+          (conv3): QuantizedConv2d(
+            64, 256, kernel_size=(1, 1), stride=(1, 1)
+            (param_quantizers): ModuleDict(
+              (weight): QuantizeDequantize(shape=(256, 1, 1, 1), qmin=-128, qmax=127, symmetric=True)
+              (bias): None
+            )
+            (input_quantizers): ModuleList(
+              (0): None
+            )
+            (output_quantizers): ModuleList(
+              (0): QuantizeDequantize(shape=(), qmin=-128, qmax=127, symmetric=True)
+            )
+          )
+          (bn3): Identity()
+          (relu1): QuantizedReLU(
+            inplace=True
+            (param_quantizers): ModuleDict()
+            (input_quantizers): ModuleList(
+              (0): None
+            )
+            (output_quantizers): ModuleList(
+              (0): QuantizeDequantize(shape=(), qmin=-128, qmax=127, symmetric=True)
+            )
+          )
+          (relu2): QuantizedReLU(
+            inplace=True
+            (param_quantizers): ModuleDict()
+            (input_quantizers): ModuleList(
+              (0): None
+            )
+            (output_quantizers): ModuleList(
+              (0): QuantizeDequantize(shape=(), qmin=-128, qmax=127, symmetric=True)
+            )
+          )
+          (relu3): QuantizedReLU(
+            inplace=True
+            (param_quantizers): ModuleDict()
+            (input_quantizers): ModuleList(
+              (0): None
+            )
+            (output_quantizers): ModuleList(
+              (0): QuantizeDequantize(shape=(), qmin=-128, qmax=127, symmetric=True)
+            )
+          )
+        )
+        init_cfg={'type': 'Constant', 'val': 0, 'override': {'name': 'norm3'}}
+      )
+      (layer2): ResLayer(
+        (0): Bottleneck(
+          (conv1): QuantizedConv2d(
+            256, 128, kernel_size=(1, 1), stride=(1, 1)
+            (param_quantizers): ModuleDict(
+              (weight): QuantizeDequantize(shape=(128, 1, 1, 1), qmin=-128, qmax=127, symmetric=True)
+              (bias): None
+            )
+            (input_quantizers): ModuleList(
+              (0): None
+            )
+            (output_quantizers): ModuleList(
+              (0): None
+            )
+          )
+          (bn1): Identity()
+          (conv2): QuantizedConv2d(
+            128, 128, kernel_size=(3, 3), stride=(2, 2), padding=(1, 1)
+            (param_quantizers): ModuleDict(
+              (weight): QuantizeDequantize(shape=(128, 1, 1, 1), qmin=-128, qmax=127, symmetric=True)
+              (bias): None
+            )
+            (input_quantizers): ModuleList(
+              (0): None
+            )
+            (output_quantizers): ModuleList(
+              (0): None
+            )
+          )
+          (bn2): Identity()
+          (conv3): QuantizedConv2d(
+            128, 512, kernel_size=(1, 1), stride=(1, 1)
+            (param_quantizers): ModuleDict(
+              (weight): QuantizeDequantize(shape=(512, 1, 1, 1), qmin=-128, qmax=127, symmetric=True)
+              (bias): None
+            )
+            (input_quantizers): ModuleList(
+              (0): None
+            )
+            (output_quantizers): ModuleList(
+              (0): QuantizeDequantize(shape=(), qmin=-128, qmax=127, symmetric=True)
+            )
+          )
+          (bn3): Identity()
+          (relu1): QuantizedReLU(
+            inplace=True
+            (param_quantizers): ModuleDict()
+            (input_quantizers): ModuleList(
+              (0): None
+            )
+            (output_quantizers): ModuleList(
+              (0): QuantizeDequantize(shape=(), qmin=-128, qmax=127, symmetric=True)
+            )
+          )
+          (relu2): QuantizedReLU(
+            inplace=True
+            (param_quantizers): ModuleDict()
+            (input_quantizers): ModuleList(
+              (0): None
+            )
+            (output_quantizers): ModuleList(
+              (0): QuantizeDequantize(shape=(), qmin=-128, qmax=127, symmetric=True)
+            )
+          )
+          (relu3): QuantizedReLU(
+            inplace=True
+            (param_quantizers): ModuleDict()
+            (input_quantizers): ModuleList(
+              (0): None
+            )
+            (output_quantizers): ModuleList(
+              (0): QuantizeDequantize(shape=(), qmin=-128, qmax=127, symmetric=True)
+            )
+          )
+          (downsample): Sequential(
+            (0): QuantizedConv2d(
+              256, 512, kernel_size=(1, 1), stride=(2, 2)
+              (param_quantizers): ModuleDict(
+                (weight): QuantizeDequantize(shape=(512, 1, 1, 1), qmin=-128, qmax=127, symmetric=True)
+                (bias): None
+              )
+              (input_quantizers): ModuleList(
+                (0): None
+              )
+              (output_quantizers): ModuleList(
+                (0): QuantizeDequantize(shape=(), qmin=-128, qmax=127, symmetric=True)
+              )
+            )
+            (1): Identity()
+          )
+        )
+        init_cfg={'type': 'Constant', 'val': 0, 'override': {'name': 'norm3'}}
+        (1): Bottleneck(
+          (conv1): QuantizedConv2d(
+            512, 128, kernel_size=(1, 1), stride=(1, 1)
+            (param_quantizers): ModuleDict(
+              (weight): QuantizeDequantize(shape=(128, 1, 1, 1), qmin=-128, qmax=127, symmetric=True)
+              (bias): None
+            )
+            (input_quantizers): ModuleList(
+              (0): None
+            )
+            (output_quantizers): ModuleList(
+              (0): None
+            )
+          )
+          (bn1): Identity()
+          (conv2): QuantizedConv2d(
+            128, 128, kernel_size=(3, 3), stride=(1, 1), padding=(1, 1)
+            (param_quantizers): ModuleDict(
+              (weight): QuantizeDequantize(shape=(128, 1, 1, 1), qmin=-128, qmax=127, symmetric=True)
+              (bias): None
+            )
+            (input_quantizers): ModuleList(
+              (0): None
+            )
+            (output_quantizers): ModuleList(
+              (0): None
+            )
+          )
+          (bn2): Identity()
+          (conv3): QuantizedConv2d(
+            128, 512, kernel_size=(1, 1), stride=(1, 1)
+            (param_quantizers): ModuleDict(
+              (weight): QuantizeDequantize(shape=(512, 1, 1, 1), qmin=-128, qmax=127, symmetric=True)
+              (bias): None
+            )
+            (input_quantizers): ModuleList(
+              (0): None
+            )
+            (output_quantizers): ModuleList(
+              (0): QuantizeDequantize(shape=(), qmin=-128, qmax=127, symmetric=True)
+            )
+          )
+          (bn3): Identity()
+          (relu1): QuantizedReLU(
+            inplace=True
+            (param_quantizers): ModuleDict()
+            (input_quantizers): ModuleList(
+              (0): None
+            )
+            (output_quantizers): ModuleList(
+              (0): QuantizeDequantize(shape=(), qmin=-128, qmax=127, symmetric=True)
+            )
+          )
+          (relu2): QuantizedReLU(
+            inplace=True
+            (param_quantizers): ModuleDict()
+            (input_quantizers): ModuleList(
+              (0): None
+            )
+            (output_quantizers): ModuleList(
+              (0): QuantizeDequantize(shape=(), qmin=-128, qmax=127, symmetric=True)
+            )
+          )
+          (relu3): QuantizedReLU(
+            inplace=True
+            (param_quantizers): ModuleDict()
+            (input_quantizers): ModuleList(
+              (0): None
+            )
+            (output_quantizers): ModuleList(
+              (0): QuantizeDequantize(shape=(), qmin=-128, qmax=127, symmetric=True)
+            )
+          )
+        )
+        init_cfg={'type': 'Constant', 'val': 0, 'override': {'name': 'norm3'}}
+        (2): Bottleneck(
+          (conv1): QuantizedConv2d(
+            512, 128, kernel_size=(1, 1), stride=(1, 1)
+            (param_quantizers): ModuleDict(
+              (weight): QuantizeDequantize(shape=(128, 1, 1, 1), qmin=-128, qmax=127, symmetric=True)
+              (bias): None
+            )
+            (input_quantizers): ModuleList(
+              (0): None
+            )
+            (output_quantizers): ModuleList(
+              (0): None
+            )
+          )
+          (bn1): Identity()
+          (conv2): QuantizedConv2d(
+            128, 128, kernel_size=(3, 3), stride=(1, 1), padding=(1, 1)
+            (param_quantizers): ModuleDict(
+              (weight): QuantizeDequantize(shape=(128, 1, 1, 1), qmin=-128, qmax=127, symmetric=True)
+              (bias): None
+            )
+            (input_quantizers): ModuleList(
+              (0): None
+            )
+            (output_quantizers): ModuleList(
+              (0): None
+            )
+          )
+          (bn2): Identity()
+          (conv3): QuantizedConv2d(
+            128, 512, kernel_size=(1, 1), stride=(1, 1)
+            (param_quantizers): ModuleDict(
+              (weight): QuantizeDequantize(shape=(512, 1, 1, 1), qmin=-128, qmax=127, symmetric=True)
+              (bias): None
+            )
+            (input_quantizers): ModuleList(
+              (0): None
+            )
+            (output_quantizers): ModuleList(
+              (0): QuantizeDequantize(shape=(), qmin=-128, qmax=127, symmetric=True)
+            )
+          )
+          (bn3): Identity()
+          (relu1): QuantizedReLU(
+            inplace=True
+            (param_quantizers): ModuleDict()
+            (input_quantizers): ModuleList(
+              (0): None
+            )
+            (output_quantizers): ModuleList(
+              (0): QuantizeDequantize(shape=(), qmin=-128, qmax=127, symmetric=True)
+            )
+          )
+          (relu2): QuantizedReLU(
+            inplace=True
+            (param_quantizers): ModuleDict()
+            (input_quantizers): ModuleList(
+              (0): None
+            )
+            (output_quantizers): ModuleList(
+              (0): QuantizeDequantize(shape=(), qmin=-128, qmax=127, symmetric=True)
+            )
+          )
+          (relu3): QuantizedReLU(
+            inplace=True
+            (param_quantizers): ModuleDict()
+            (input_quantizers): ModuleList(
+              (0): None
+            )
+            (output_quantizers): ModuleList(
+              (0): QuantizeDequantize(shape=(), qmin=-128, qmax=127, symmetric=True)
+            )
+          )
+        )
+        init_cfg={'type': 'Constant', 'val': 0, 'override': {'name': 'norm3'}}
+        (3): Bottleneck(
+          (conv1): QuantizedConv2d(
+            512, 128, kernel_size=(1, 1), stride=(1, 1)
+            (param_quantizers): ModuleDict(
+              (weight): QuantizeDequantize(shape=(128, 1, 1, 1), qmin=-128, qmax=127, symmetric=True)
+              (bias): None
+            )
+            (input_quantizers): ModuleList(
+              (0): None
+            )
+            (output_quantizers): ModuleList(
+              (0): None
+            )
+          )
+          (bn1): Identity()
+          (conv2): QuantizedConv2d(
+            128, 128, kernel_size=(3, 3), stride=(1, 1), padding=(1, 1)
+            (param_quantizers): ModuleDict(
+              (weight): QuantizeDequantize(shape=(128, 1, 1, 1), qmin=-128, qmax=127, symmetric=True)
+              (bias): None
+            )
+            (input_quantizers): ModuleList(
+              (0): None
+            )
+            (output_quantizers): ModuleList(
+              (0): None
+            )
+          )
+          (bn2): Identity()
+          (conv3): QuantizedConv2d(
+            128, 512, kernel_size=(1, 1), stride=(1, 1)
+            (param_quantizers): ModuleDict(
+              (weight): QuantizeDequantize(shape=(512, 1, 1, 1), qmin=-128, qmax=127, symmetric=True)
+              (bias): None
+            )
+            (input_quantizers): ModuleList(
+              (0): None
+            )
+            (output_quantizers): ModuleList(
+              (0): QuantizeDequantize(shape=(), qmin=-128, qmax=127, symmetric=True)
+            )
+          )
+          (bn3): Identity()
+          (relu1): QuantizedReLU(
+            inplace=True
+            (param_quantizers): ModuleDict()
+            (input_quantizers): ModuleList(
+              (0): None
+            )
+            (output_quantizers): ModuleList(
+              (0): QuantizeDequantize(shape=(), qmin=-128, qmax=127, symmetric=True)
+            )
+          )
+          (relu2): QuantizedReLU(
+            inplace=True
+            (param_quantizers): ModuleDict()
+            (input_quantizers): ModuleList(
+              (0): None
+            )
+            (output_quantizers): ModuleList(
+              (0): QuantizeDequantize(shape=(), qmin=-128, qmax=127, symmetric=True)
+            )
+          )
+          (relu3): QuantizedReLU(
+            inplace=True
+            (param_quantizers): ModuleDict()
+            (input_quantizers): ModuleList(
+              (0): None
+            )
+            (output_quantizers): ModuleList(
+              (0): QuantizeDequantize(shape=(), qmin=-128, qmax=127, symmetric=True)
+            )
+          )
+        )
+        init_cfg={'type': 'Constant', 'val': 0, 'override': {'name': 'norm3'}}
+      )
+      (layer3): ResLayer(
+        (0): Bottleneck(
+          (conv1): QuantizedConv2d(
+            512, 256, kernel_size=(1, 1), stride=(1, 1)
+            (param_quantizers): ModuleDict(
+              (weight): QuantizeDequantize(shape=(256, 1, 1, 1), qmin=-128, qmax=127, symmetric=True)
+              (bias): None
+            )
+            (input_quantizers): ModuleList(
+              (0): None
+            )
+            (output_quantizers): ModuleList(
+              (0): None
+            )
+          )
+          (bn1): Identity()
+          (conv2): QuantizedConv2d(
+            256, 256, kernel_size=(3, 3), stride=(2, 2), padding=(1, 1)
+            (param_quantizers): ModuleDict(
+              (weight): QuantizeDequantize(shape=(256, 1, 1, 1), qmin=-128, qmax=127, symmetric=True)
+              (bias): None
+            )
+            (input_quantizers): ModuleList(
+              (0): None
+            )
+            (output_quantizers): ModuleList(
+              (0): None
+            )
+          )
+          (bn2): Identity()
+          (conv3): QuantizedConv2d(
+            256, 1024, kernel_size=(1, 1), stride=(1, 1)
+            (param_quantizers): ModuleDict(
+              (weight): QuantizeDequantize(shape=(1024, 1, 1, 1), qmin=-128, qmax=127, symmetric=True)
+              (bias): None
+            )
+            (input_quantizers): ModuleList(
+              (0): None
+            )
+            (output_quantizers): ModuleList(
+              (0): QuantizeDequantize(shape=(), qmin=-128, qmax=127, symmetric=True)
+            )
+          )
+          (bn3): Identity()
+          (relu1): QuantizedReLU(
+            inplace=True
+            (param_quantizers): ModuleDict()
+            (input_quantizers): ModuleList(
+              (0): None
+            )
+            (output_quantizers): ModuleList(
+              (0): QuantizeDequantize(shape=(), qmin=-128, qmax=127, symmetric=True)
+            )
+          )
+          (relu2): QuantizedReLU(
+            inplace=True
+            (param_quantizers): ModuleDict()
+            (input_quantizers): ModuleList(
+              (0): None
+            )
+            (output_quantizers): ModuleList(
+              (0): QuantizeDequantize(shape=(), qmin=-128, qmax=127, symmetric=True)
+            )
+          )
+          (relu3): QuantizedReLU(
+            inplace=True
+            (param_quantizers): ModuleDict()
+            (input_quantizers): ModuleList(
+              (0): None
+            )
+            (output_quantizers): ModuleList(
+              (0): QuantizeDequantize(shape=(), qmin=-128, qmax=127, symmetric=True)
+            )
+          )
+          (downsample): Sequential(
+            (0): QuantizedConv2d(
+              512, 1024, kernel_size=(1, 1), stride=(2, 2)
+              (param_quantizers): ModuleDict(
+                (weight): QuantizeDequantize(shape=(1024, 1, 1, 1), qmin=-128, qmax=127, symmetric=True)
+                (bias): None
+              )
+              (input_quantizers): ModuleList(
+                (0): None
+              )
+              (output_quantizers): ModuleList(
+                (0): QuantizeDequantize(shape=(), qmin=-128, qmax=127, symmetric=True)
+              )
+            )
+            (1): Identity()
+          )
+        )
+        init_cfg={'type': 'Constant', 'val': 0, 'override': {'name': 'norm3'}}
+        (1): Bottleneck(
+          (conv1): QuantizedConv2d(
+            1024, 256, kernel_size=(1, 1), stride=(1, 1)
+            (param_quantizers): ModuleDict(
+              (weight): QuantizeDequantize(shape=(256, 1, 1, 1), qmin=-128, qmax=127, symmetric=True)
+              (bias): None
+            )
+            (input_quantizers): ModuleList(
+              (0): None
+            )
+            (output_quantizers): ModuleList(
+              (0): None
+            )
+          )
+          (bn1): Identity()
+          (conv2): QuantizedConv2d(
+            256, 256, kernel_size=(3, 3), stride=(1, 1), padding=(1, 1)
+            (param_quantizers): ModuleDict(
+              (weight): QuantizeDequantize(shape=(256, 1, 1, 1), qmin=-128, qmax=127, symmetric=True)
+              (bias): None
+            )
+            (input_quantizers): ModuleList(
+              (0): None
+            )
+            (output_quantizers): ModuleList(
+              (0): None
+            )
+          )
+          (bn2): Identity()
+          (conv3): QuantizedConv2d(
+            256, 1024, kernel_size=(1, 1), stride=(1, 1)
+            (param_quantizers): ModuleDict(
+              (weight): QuantizeDequantize(shape=(1024, 1, 1, 1), qmin=-128, qmax=127, symmetric=True)
+              (bias): None
+            )
+            (input_quantizers): ModuleList(
+              (0): None
+            )
+            (output_quantizers): ModuleList(
+              (0): QuantizeDequantize(shape=(), qmin=-128, qmax=127, symmetric=True)
+            )
+          )
+          (bn3): Identity()
+          (relu1): QuantizedReLU(
+            inplace=True
+            (param_quantizers): ModuleDict()
+            (input_quantizers): ModuleList(
+              (0): None
+            )
+            (output_quantizers): ModuleList(
+              (0): QuantizeDequantize(shape=(), qmin=-128, qmax=127, symmetric=True)
+            )
+          )
+          (relu2): QuantizedReLU(
+            inplace=True
+            (param_quantizers): ModuleDict()
+            (input_quantizers): ModuleList(
+              (0): None
+            )
+            (output_quantizers): ModuleList(
+              (0): QuantizeDequantize(shape=(), qmin=-128, qmax=127, symmetric=True)
+            )
+          )
+          (relu3): QuantizedReLU(
+            inplace=True
+            (param_quantizers): ModuleDict()
+            (input_quantizers): ModuleList(
+              (0): None
+            )
+            (output_quantizers): ModuleList(
+              (0): QuantizeDequantize(shape=(), qmin=-128, qmax=127, symmetric=True)
+            )
+          )
+        )
+        init_cfg={'type': 'Constant', 'val': 0, 'override': {'name': 'norm3'}}
+        (2): Bottleneck(
+          (conv1): QuantizedConv2d(
+            1024, 256, kernel_size=(1, 1), stride=(1, 1)
+            (param_quantizers): ModuleDict(
+              (weight): QuantizeDequantize(shape=(256, 1, 1, 1), qmin=-128, qmax=127, symmetric=True)
+              (bias): None
+            )
+            (input_quantizers): ModuleList(
+              (0): None
+            )
+            (output_quantizers): ModuleList(
+              (0): None
+            )
+          )
+          (bn1): Identity()
+          (conv2): QuantizedConv2d(
+            256, 256, kernel_size=(3, 3), stride=(1, 1), padding=(1, 1)
+            (param_quantizers): ModuleDict(
+              (weight): QuantizeDequantize(shape=(256, 1, 1, 1), qmin=-128, qmax=127, symmetric=True)
+              (bias): None
+            )
+            (input_quantizers): ModuleList(
+              (0): None
+            )
+            (output_quantizers): ModuleList(
+              (0): None
+            )
+          )
+          (bn2): Identity()
+          (conv3): QuantizedConv2d(
+            256, 1024, kernel_size=(1, 1), stride=(1, 1)
+            (param_quantizers): ModuleDict(
+              (weight): QuantizeDequantize(shape=(1024, 1, 1, 1), qmin=-128, qmax=127, symmetric=True)
+              (bias): None
+            )
+            (input_quantizers): ModuleList(
+              (0): None
+            )
+            (output_quantizers): ModuleList(
+              (0): QuantizeDequantize(shape=(), qmin=-128, qmax=127, symmetric=True)
+            )
+          )
+          (bn3): Identity()
+          (relu1): QuantizedReLU(
+            inplace=True
+            (param_quantizers): ModuleDict()
+            (input_quantizers): ModuleList(
+              (0): None
+            )
+            (output_quantizers): ModuleList(
+              (0): QuantizeDequantize(shape=(), qmin=-128, qmax=127, symmetric=True)
+            )
+          )
+          (relu2): QuantizedReLU(
+            inplace=True
+            (param_quantizers): ModuleDict()
+            (input_quantizers): ModuleList(
+              (0): None
+            )
+            (output_quantizers): ModuleList(
+              (0): QuantizeDequantize(shape=(), qmin=-128, qmax=127, symmetric=True)
+            )
+          )
+          (relu3): QuantizedReLU(
+            inplace=True
+            (param_quantizers): ModuleDict()
+            (input_quantizers): ModuleList(
+              (0): None
+            )
+            (output_quantizers): ModuleList(
+              (0): QuantizeDequantize(shape=(), qmin=-128, qmax=127, symmetric=True)
+            )
+          )
+        )
+        init_cfg={'type': 'Constant', 'val': 0, 'override': {'name': 'norm3'}}
+        (3): Bottleneck(
+          (conv1): QuantizedConv2d(
+            1024, 256, kernel_size=(1, 1), stride=(1, 1)
+            (param_quantizers): ModuleDict(
+              (weight): QuantizeDequantize(shape=(256, 1, 1, 1), qmin=-128, qmax=127, symmetric=True)
+              (bias): None
+            )
+            (input_quantizers): ModuleList(
+              (0): None
+            )
+            (output_quantizers): ModuleList(
+              (0): None
+            )
+          )
+          (bn1): Identity()
+          (conv2): QuantizedConv2d(
+            256, 256, kernel_size=(3, 3), stride=(1, 1), padding=(1, 1)
+            (param_quantizers): ModuleDict(
+              (weight): QuantizeDequantize(shape=(256, 1, 1, 1), qmin=-128, qmax=127, symmetric=True)
+              (bias): None
+            )
+            (input_quantizers): ModuleList(
+              (0): None
+            )
+            (output_quantizers): ModuleList(
+              (0): None
+            )
+          )
+          (bn2): Identity()
+          (conv3): QuantizedConv2d(
+            256, 1024, kernel_size=(1, 1), stride=(1, 1)
+            (param_quantizers): ModuleDict(
+              (weight): QuantizeDequantize(shape=(1024, 1, 1, 1), qmin=-128, qmax=127, symmetric=True)
+              (bias): None
+            )
+            (input_quantizers): ModuleList(
+              (0): None
+            )
+            (output_quantizers): ModuleList(
+              (0): QuantizeDequantize(shape=(), qmin=-128, qmax=127, symmetric=True)
+            )
+          )
+          (bn3): Identity()
+          (relu1): QuantizedReLU(
+            inplace=True
+            (param_quantizers): ModuleDict()
+            (input_quantizers): ModuleList(
+              (0): None
+            )
+            (output_quantizers): ModuleList(
+              (0): QuantizeDequantize(shape=(), qmin=-128, qmax=127, symmetric=True)
+            )
+          )
+          (relu2): QuantizedReLU(
+            inplace=True
+            (param_quantizers): ModuleDict()
+            (input_quantizers): ModuleList(
+              (0): None
+            )
+            (output_quantizers): ModuleList(
+              (0): QuantizeDequantize(shape=(), qmin=-128, qmax=127, symmetric=True)
+            )
+          )
+          (relu3): QuantizedReLU(
+            inplace=True
+            (param_quantizers): ModuleDict()
+            (input_quantizers): ModuleList(
+              (0): None
+            )
+            (output_quantizers): ModuleList(
+              (0): QuantizeDequantize(shape=(), qmin=-128, qmax=127, symmetric=True)
+            )
+          )
+        )
+        init_cfg={'type': 'Constant', 'val': 0, 'override': {'name': 'norm3'}}
+        (4): Bottleneck(
+          (conv1): QuantizedConv2d(
+            1024, 256, kernel_size=(1, 1), stride=(1, 1)
+            (param_quantizers): ModuleDict(
+              (weight): QuantizeDequantize(shape=(256, 1, 1, 1), qmin=-128, qmax=127, symmetric=True)
+              (bias): None
+            )
+            (input_quantizers): ModuleList(
+              (0): None
+            )
+            (output_quantizers): ModuleList(
+              (0): None
+            )
+          )
+          (bn1): Identity()
+          (conv2): QuantizedConv2d(
+            256, 256, kernel_size=(3, 3), stride=(1, 1), padding=(1, 1)
+            (param_quantizers): ModuleDict(
+              (weight): QuantizeDequantize(shape=(256, 1, 1, 1), qmin=-128, qmax=127, symmetric=True)
+              (bias): None
+            )
+            (input_quantizers): ModuleList(
+              (0): None
+            )
+            (output_quantizers): ModuleList(
+              (0): None
+            )
+          )
+          (bn2): Identity()
+          (conv3): QuantizedConv2d(
+            256, 1024, kernel_size=(1, 1), stride=(1, 1)
+            (param_quantizers): ModuleDict(
+              (weight): QuantizeDequantize(shape=(1024, 1, 1, 1), qmin=-128, qmax=127, symmetric=True)
+              (bias): None
+            )
+            (input_quantizers): ModuleList(
+              (0): None
+            )
+            (output_quantizers): ModuleList(
+              (0): QuantizeDequantize(shape=(), qmin=-128, qmax=127, symmetric=True)
+            )
+          )
+          (bn3): Identity()
+          (relu1): QuantizedReLU(
+            inplace=True
+            (param_quantizers): ModuleDict()
+            (input_quantizers): ModuleList(
+              (0): None
+            )
+            (output_quantizers): ModuleList(
+              (0): QuantizeDequantize(shape=(), qmin=-128, qmax=127, symmetric=True)
+            )
+          )
+          (relu2): QuantizedReLU(
+            inplace=True
+            (param_quantizers): ModuleDict()
+            (input_quantizers): ModuleList(
+              (0): None
+            )
+            (output_quantizers): ModuleList(
+              (0): QuantizeDequantize(shape=(), qmin=-128, qmax=127, symmetric=True)
+            )
+          )
+          (relu3): QuantizedReLU(
+            inplace=True
+            (param_quantizers): ModuleDict()
+            (input_quantizers): ModuleList(
+              (0): None
+            )
+            (output_quantizers): ModuleList(
+              (0): QuantizeDequantize(shape=(), qmin=-128, qmax=127, symmetric=True)
+            )
+          )
+        )
+        init_cfg={'type': 'Constant', 'val': 0, 'override': {'name': 'norm3'}}
+        (5): Bottleneck(
+          (conv1): QuantizedConv2d(
+            1024, 256, kernel_size=(1, 1), stride=(1, 1)
+            (param_quantizers): ModuleDict(
+              (weight): QuantizeDequantize(shape=(256, 1, 1, 1), qmin=-128, qmax=127, symmetric=True)
+              (bias): None
+            )
+            (input_quantizers): ModuleList(
+              (0): None
+            )
+            (output_quantizers): ModuleList(
+              (0): None
+            )
+          )
+          (bn1): Identity()
+          (conv2): QuantizedConv2d(
+            256, 256, kernel_size=(3, 3), stride=(1, 1), padding=(1, 1)
+            (param_quantizers): ModuleDict(
+              (weight): QuantizeDequantize(shape=(256, 1, 1, 1), qmin=-128, qmax=127, symmetric=True)
+              (bias): None
+            )
+            (input_quantizers): ModuleList(
+              (0): None
+            )
+            (output_quantizers): ModuleList(
+              (0): None
+            )
+          )
+          (bn2): Identity()
+          (conv3): QuantizedConv2d(
+            256, 1024, kernel_size=(1, 1), stride=(1, 1)
+            (param_quantizers): ModuleDict(
+              (weight): QuantizeDequantize(shape=(1024, 1, 1, 1), qmin=-128, qmax=127, symmetric=True)
+              (bias): None
+            )
+            (input_quantizers): ModuleList(
+              (0): None
+            )
+            (output_quantizers): ModuleList(
+              (0): QuantizeDequantize(shape=(), qmin=-128, qmax=127, symmetric=True)
+            )
+          )
+          (bn3): Identity()
+          (relu1): QuantizedReLU(
+            inplace=True
+            (param_quantizers): ModuleDict()
+            (input_quantizers): ModuleList(
+              (0): None
+            )
+            (output_quantizers): ModuleList(
+              (0): QuantizeDequantize(shape=(), qmin=-128, qmax=127, symmetric=True)
+            )
+          )
+          (relu2): QuantizedReLU(
+            inplace=True
+            (param_quantizers): ModuleDict()
+            (input_quantizers): ModuleList(
+              (0): None
+            )
+            (output_quantizers): ModuleList(
+              (0): QuantizeDequantize(shape=(), qmin=-128, qmax=127, symmetric=True)
+            )
+          )
+          (relu3): QuantizedReLU(
+            inplace=True
+            (param_quantizers): ModuleDict()
+            (input_quantizers): ModuleList(
+              (0): None
+            )
+            (output_quantizers): ModuleList(
+              (0): QuantizeDequantize(shape=(), qmin=-128, qmax=127, symmetric=True)
+            )
+          )
+        )
+        init_cfg={'type': 'Constant', 'val': 0, 'override': {'name': 'norm3'}}
+      )
+      (layer4): ResLayer(
+        (0): Bottleneck(
+          (conv1): QuantizedConv2d(
+            1024, 512, kernel_size=(1, 1), stride=(1, 1)
+            (param_quantizers): ModuleDict(
+              (weight): QuantizeDequantize(shape=(512, 1, 1, 1), qmin=-128, qmax=127, symmetric=True)
+              (bias): None
+            )
+            (input_quantizers): ModuleList(
+              (0): None
+            )
+            (output_quantizers): ModuleList(
+              (0): None
+            )
+          )
+          (bn1): Identity()
+          (conv2): QuantizedConv2d(
+            512, 512, kernel_size=(3, 3), stride=(2, 2), padding=(1, 1)
+            (param_quantizers): ModuleDict(
+              (weight): QuantizeDequantize(shape=(512, 1, 1, 1), qmin=-128, qmax=127, symmetric=True)
+              (bias): None
+            )
+            (input_quantizers): ModuleList(
+              (0): None
+            )
+            (output_quantizers): ModuleList(
+              (0): None
+            )
+          )
+          (bn2): Identity()
+          (conv3): QuantizedConv2d(
+            512, 2048, kernel_size=(1, 1), stride=(1, 1)
+            (param_quantizers): ModuleDict(
+              (weight): QuantizeDequantize(shape=(2048, 1, 1, 1), qmin=-128, qmax=127, symmetric=True)
+              (bias): None
+            )
+            (input_quantizers): ModuleList(
+              (0): None
+            )
+            (output_quantizers): ModuleList(
+              (0): QuantizeDequantize(shape=(), qmin=-128, qmax=127, symmetric=True)
+            )
+          )
+          (bn3): Identity()
+          (relu1): QuantizedReLU(
+            inplace=True
+            (param_quantizers): ModuleDict()
+            (input_quantizers): ModuleList(
+              (0): None
+            )
+            (output_quantizers): ModuleList(
+              (0): QuantizeDequantize(shape=(), qmin=-128, qmax=127, symmetric=True)
+            )
+          )
+          (relu2): QuantizedReLU(
+            inplace=True
+            (param_quantizers): ModuleDict()
+            (input_quantizers): ModuleList(
+              (0): None
+            )
+            (output_quantizers): ModuleList(
+              (0): QuantizeDequantize(shape=(), qmin=-128, qmax=127, symmetric=True)
+            )
+          )
+          (relu3): QuantizedReLU(
+            inplace=True
+            (param_quantizers): ModuleDict()
+            (input_quantizers): ModuleList(
+              (0): None
+            )
+            (output_quantizers): ModuleList(
+              (0): QuantizeDequantize(shape=(), qmin=-128, qmax=127, symmetric=True)
+            )
+          )
+          (downsample): Sequential(
+            (0): QuantizedConv2d(
+              1024, 2048, kernel_size=(1, 1), stride=(2, 2)
+              (param_quantizers): ModuleDict(
+                (weight): QuantizeDequantize(shape=(2048, 1, 1, 1), qmin=-128, qmax=127, symmetric=True)
+                (bias): None
+              )
+              (input_quantizers): ModuleList(
+                (0): None
+              )
+              (output_quantizers): ModuleList(
+                (0): QuantizeDequantize(shape=(), qmin=-128, qmax=127, symmetric=True)
+              )
+            )
+            (1): Identity()
+          )
+        )
+        init_cfg={'type': 'Constant', 'val': 0, 'override': {'name': 'norm3'}}
+        (1): Bottleneck(
+          (conv1): QuantizedConv2d(
+            2048, 512, kernel_size=(1, 1), stride=(1, 1)
+            (param_quantizers): ModuleDict(
+              (weight): QuantizeDequantize(shape=(512, 1, 1, 1), qmin=-128, qmax=127, symmetric=True)
+              (bias): None
+            )
+            (input_quantizers): ModuleList(
+              (0): None
+            )
+            (output_quantizers): ModuleList(
+              (0): None
+            )
+          )
+          (bn1): Identity()
+          (conv2): QuantizedConv2d(
+            512, 512, kernel_size=(3, 3), stride=(1, 1), padding=(1, 1)
+            (param_quantizers): ModuleDict(
+              (weight): QuantizeDequantize(shape=(512, 1, 1, 1), qmin=-128, qmax=127, symmetric=True)
+              (bias): None
+            )
+            (input_quantizers): ModuleList(
+              (0): None
+            )
+            (output_quantizers): ModuleList(
+              (0): None
+            )
+          )
+          (bn2): Identity()
+          (conv3): QuantizedConv2d(
+            512, 2048, kernel_size=(1, 1), stride=(1, 1)
+            (param_quantizers): ModuleDict(
+              (weight): QuantizeDequantize(shape=(2048, 1, 1, 1), qmin=-128, qmax=127, symmetric=True)
+              (bias): None
+            )
+            (input_quantizers): ModuleList(
+              (0): None
+            )
+            (output_quantizers): ModuleList(
+              (0): QuantizeDequantize(shape=(), qmin=-128, qmax=127, symmetric=True)
+            )
+          )
+          (bn3): Identity()
+          (relu1): QuantizedReLU(
+            inplace=True
+            (param_quantizers): ModuleDict()
+            (input_quantizers): ModuleList(
+              (0): None
+            )
+            (output_quantizers): ModuleList(
+              (0): QuantizeDequantize(shape=(), qmin=-128, qmax=127, symmetric=True)
+            )
+          )
+          (relu2): QuantizedReLU(
+            inplace=True
+            (param_quantizers): ModuleDict()
+            (input_quantizers): ModuleList(
+              (0): None
+            )
+            (output_quantizers): ModuleList(
+              (0): QuantizeDequantize(shape=(), qmin=-128, qmax=127, symmetric=True)
+            )
+          )
+          (relu3): QuantizedReLU(
+            inplace=True
+            (param_quantizers): ModuleDict()
+            (input_quantizers): ModuleList(
+              (0): None
+            )
+            (output_quantizers): ModuleList(
+              (0): QuantizeDequantize(shape=(), qmin=-128, qmax=127, symmetric=True)
+            )
+          )
+        )
+        init_cfg={'type': 'Constant', 'val': 0, 'override': {'name': 'norm3'}}
+        (2): Bottleneck(
+          (conv1): QuantizedConv2d(
+            2048, 512, kernel_size=(1, 1), stride=(1, 1)
+            (param_quantizers): ModuleDict(
+              (weight): QuantizeDequantize(shape=(512, 1, 1, 1), qmin=-128, qmax=127, symmetric=True)
+              (bias): None
+            )
+            (input_quantizers): ModuleList(
+              (0): None
+            )
+            (output_quantizers): ModuleList(
+              (0): None
+            )
+          )
+          (bn1): Identity()
+          (conv2): QuantizedConv2d(
+            512, 512, kernel_size=(3, 3), stride=(1, 1), padding=(1, 1)
+            (param_quantizers): ModuleDict(
+              (weight): QuantizeDequantize(shape=(512, 1, 1, 1), qmin=-128, qmax=127, symmetric=True)
+              (bias): None
+            )
+            (input_quantizers): ModuleList(
+              (0): None
+            )
+            (output_quantizers): ModuleList(
+              (0): None
+            )
+          )
+          (bn2): Identity()
+          (conv3): QuantizedConv2d(
+            512, 2048, kernel_size=(1, 1), stride=(1, 1)
+            (param_quantizers): ModuleDict(
+              (weight): QuantizeDequantize(shape=(2048, 1, 1, 1), qmin=-128, qmax=127, symmetric=True)
+              (bias): None
+            )
+            (input_quantizers): ModuleList(
+              (0): None
+            )
+            (output_quantizers): ModuleList(
+              (0): QuantizeDequantize(shape=(), qmin=-128, qmax=127, symmetric=True)
+            )
+          )
+          (bn3): Identity()
+          (relu1): QuantizedReLU(
+            inplace=True
+            (param_quantizers): ModuleDict()
+            (input_quantizers): ModuleList(
+              (0): None
+            )
+            (output_quantizers): ModuleList(
+              (0): QuantizeDequantize(shape=(), qmin=-128, qmax=127, symmetric=True)
+            )
+          )
+          (relu2): QuantizedReLU(
+            inplace=True
+            (param_quantizers): ModuleDict()
+            (input_quantizers): ModuleList(
+              (0): None
+            )
+            (output_quantizers): ModuleList(
+              (0): QuantizeDequantize(shape=(), qmin=-128, qmax=127, symmetric=True)
+            )
+          )
+          (relu3): QuantizedReLU(
+            inplace=True
+            (param_quantizers): ModuleDict()
+            (input_quantizers): ModuleList(
+              (0): None
+            )
+            (output_quantizers): ModuleList(
+              (0): QuantizeDequantize(shape=(), qmin=-128, qmax=127, symmetric=True)
+            )
+          )
+        )
+        init_cfg={'type': 'Constant', 'val': 0, 'override': {'name': 'norm3'}}
+      )
+    )
+    init_cfg=[{'type': 'Kaiming', 'layer': 'Conv2d'}, {'type': 'Constant', 'val': 1, 'layer': ['_BatchNorm', 'GroupNorm']}]
+    (img_neck): FPN(
+      (lateral_convs): ModuleList(
+        (0): ConvModule(
+          (conv): QuantizedConv2d(
+            2048, 256, kernel_size=(1, 1), stride=(1, 1)
+            (param_quantizers): ModuleDict(
+              (weight): QuantizeDequantize(shape=(256, 1, 1, 1), qmin=-128, qmax=127, symmetric=True)
+              (bias): None
+            )
+            (input_quantizers): ModuleList(
+              (0): None
+            )
+            (output_quantizers): ModuleList(
+              (0): QuantizeDequantize(shape=(), qmin=-128, qmax=127, symmetric=True)
+            )
+          )
+        )
+      )
+      (fpn_convs): ModuleList(
+        (0): ConvModule(
+          (conv): QuantizedConv2d(
+            256, 256, kernel_size=(3, 3), stride=(1, 1), padding=(1, 1)
+            (param_quantizers): ModuleDict(
+              (weight): QuantizeDequantize(shape=(256, 1, 1, 1), qmin=-128, qmax=127, symmetric=True)
+              (bias): None
+            )
+            (input_quantizers): ModuleList(
+              (0): None
+            )
+            (output_quantizers): ModuleList(
+              (0): QuantizeDequantize(shape=(), qmin=-128, qmax=127, symmetric=True)
+            )
+          )
+        )
+      )
+    )
+    init_cfg={'type': 'Xavier', 'layer': 'Conv2d', 'distribution': 'uniform'}
+    (tokenfuser): TokenFuser(
+      (norm): QuantizedGroupNorm(
+        1, 256, eps=1e-06, affine=True
+        (param_quantizers): ModuleDict(
+          (weight): QuantizeDequantize(shape=(), qmin=-128, qmax=127, symmetric=True)
+          (bias): None
+        )
+        (input_quantizers): ModuleList(
+          (0): None
+        )
+        (output_quantizers): ModuleList(
+          (0): None
+        )
+      )
+      (norm1): QuantizedGroupNorm(
+        1, 256, eps=1e-06, affine=True
+        (param_quantizers): ModuleDict(
+          (weight): QuantizeDequantize(shape=(), qmin=-128, qmax=127, symmetric=True)
+          (bias): None
+        )
+        (input_quantizers): ModuleList(
+          (0): None
+        )
+        (output_quantizers): ModuleList(
+          (0): None
+        )
+      )
+      (norm2): QuantizedGroupNorm(
+        1, 256, eps=1e-06, affine=True
+        (param_quantizers): ModuleDict(
+          (weight): QuantizeDequantize(shape=(), qmin=-128, qmax=127, symmetric=True)
+          (bias): None
+        )
+        (input_quantizers): ModuleList(
+          (0): None
+        )
+        (output_quantizers): ModuleList(
+          (0): None
+        )
+      )
+      (dense): QuantizedLinear(
+        in_features=16, out_features=64, bias=True
+        (param_quantizers): ModuleDict(
+          (weight): QuantizeDequantize(shape=(), qmin=-128, qmax=127, symmetric=True)
+          (bias): None
+        )
+        (input_quantizers): ModuleList(
+          (0): None
+        )
+        (output_quantizers): ModuleList(
+          (0): None
+        )
+      )
+      (mlp): MlpBlock(
+        (fc1): QuantizedLinear(
+          in_features=256, out_features=64, bias=True
+          (param_quantizers): ModuleDict(
+            (weight): QuantizeDequantize(shape=(), qmin=-128, qmax=127, symmetric=True)
+            (bias): None
+          )
+          (input_quantizers): ModuleList(
+            (0): None
+          )
+          (output_quantizers): ModuleList(
+            (0): None
+          )
+        )
+        (fc2): QuantizedLinear(
+          in_features=64, out_features=64, bias=True
+          (param_quantizers): ModuleDict(
+            (weight): QuantizeDequantize(shape=(), qmin=-128, qmax=127, symmetric=True)
+            (bias): None
+          )
+          (input_quantizers): ModuleList(
+            (0): None
+          )
+          (output_quantizers): ModuleList(
+            (0): None
+          )
+        )
+        (dropout): QuantizedDropout(
+          p=0.0, inplace=False
+          (param_quantizers): ModuleDict()
+          (input_quantizers): ModuleList(
+            (0): None
+          )
+          (output_quantizers): ModuleList(
+            (0): None
+          )
+        )
+        (dropout2): QuantizedDropout(
+          p=0.0, inplace=False
+          (param_quantizers): ModuleDict()
+          (input_quantizers): ModuleList(
+            (0): None
+          )
+          (output_quantizers): ModuleList(
+            (0): None
+          )
+        )
+        (gelu): QuantizedGELU(
+          approximate='none'
+          (param_quantizers): ModuleDict()
+          (input_quantizers): ModuleList(
+            (0): None
+          )
+          (output_quantizers): ModuleList(
+            (0): None
+          )
+        )
+        (softmax): QuantizedSoftmax(
+          dim=-1
+          (param_quantizers): ModuleDict()
+          (input_quantizers): ModuleList(
+            (0): None
+          )
+          (output_quantizers): ModuleList(
+            (0): None
+          )
+        )
+      )
+      (dropout): QuantizedDropout(
+        p=0.0, inplace=False
+        (param_quantizers): ModuleDict()
+        (input_quantizers): ModuleList(
+          (0): None
+        )
+        (output_quantizers): ModuleList(
+          (0): None
+        )
+      )
+    )
+    (latent_world_model): CustomTransformerDecoder(
+      (layers): ModuleList(
+        (0-1): 2 x BaseTransformerLayer(
+          (attentions): ModuleList(
+            (0): MultiheadAttention(
+              (attn): QuantizedMultiheadAttention(
+                (out_proj): QuantizedLinear(
+                  in_features=256, out_features=256, bias=True
+                  (param_quantizers): ModuleDict(
+                    (weight): QuantizeDequantize(shape=(), qmin=-128, qmax=127, symmetric=True)
+                    (bias): None
+                  )
+                  (input_quantizers): ModuleList(
+                    (0): None
+                  )
+                  (output_quantizers): ModuleList(
+                    (0): None
+                  )
+                )
+                (param_quantizers): ModuleDict(
+                  (in_proj_weight): QuantizeDequantize(shape=(), qmin=-128, qmax=127, symmetric=True)
+                  (in_proj_bias): QuantizeDequantize(shape=(), qmin=-128, qmax=127, symmetric=True)
+                )
+                (input_quantizers): ModuleList()
+                (output_quantizers): ModuleList()
+                (q_proj): QuantizedLinear(
+                  in_features=256, out_features=256, bias=True
+                  (param_quantizers): ModuleDict(
+                    (weight): QuantizeDequantize(shape=(), qmin=-128, qmax=127, symmetric=True)
+                    (bias): None
+                  )
+                  (input_quantizers): ModuleList(
+                    (0): None
+                  )
+                  (output_quantizers): ModuleList(
+                    (0): None
+                  )
+                )
+                (k_proj): QuantizedLinear(
+                  in_features=256, out_features=256, bias=True
+                  (param_quantizers): ModuleDict(
+                    (weight): QuantizeDequantize(shape=(), qmin=-128, qmax=127, symmetric=True)
+                    (bias): None
+                  )
+                  (input_quantizers): ModuleList(
+                    (0): None
+                  )
+                  (output_quantizers): ModuleList(
+                    (0): None
+                  )
+                )
+                (v_proj): QuantizedLinear(
+                  in_features=256, out_features=256, bias=True
+                  (param_quantizers): ModuleDict(
+                    (weight): QuantizeDequantize(shape=(), qmin=-128, qmax=127, symmetric=True)
+                    (bias): None
+                  )
+                  (input_quantizers): ModuleList(
+                    (0): None
+                  )
+                  (output_quantizers): ModuleList(
+                    (0): None
+                  )
+                )
+                (qk_matmul): QuantizedMatMul(
+                  (param_quantizers): ModuleDict()
+                  (input_quantizers): ModuleList(
+                    (0-1): 2 x None
+                  )
+                  (output_quantizers): ModuleList(
+                    (0): None
+                  )
+                )
+                (mask_add): QuantizedAdd(
+                  (param_quantizers): ModuleDict()
+                  (input_quantizers): ModuleList(
+                    (0-1): 2 x None
+                  )
+                  (output_quantizers): ModuleList(
+                    (0): None
+                  )
+                )
+                (key_padding_mask_add): QuantizedAdd(
+                  (param_quantizers): ModuleDict()
+                  (input_quantizers): ModuleList(
+                    (0-1): 2 x None
+                  )
+                  (output_quantizers): ModuleList(
+                    (0): None
+                  )
+                )
+                (softmax): QuantizedSoftmax(
+                  dim=-1
+                  (param_quantizers): ModuleDict()
+                  (input_quantizers): ModuleList(
+                    (0): None
+                  )
+                  (output_quantizers): ModuleList(
+                    (0): None
+                  )
+                )
+                (qkv_matmul): QuantizedMatMul(
+                  (param_quantizers): ModuleDict()
+                  (input_quantizers): ModuleList(
+                    (0-1): 2 x None
+                  )
+                  (output_quantizers): ModuleList(
+                    (0): None
+                  )
+                )
+                (mean): QuantizedMean(
+                  (param_quantizers): ModuleDict()
+                  (input_quantizers): ModuleList(
+                    (0): None
+                  )
+                  (output_quantizers): ModuleList(
+                    (0): None
+                  )
+                )
+                (cat_bias_k): QuantizedConcat(
+                  (param_quantizers): ModuleDict()
+                  (input_quantizers): ModuleList(
+                    (0): None
+                  )
+                  (output_quantizers): ModuleList(
+                    (0): None
+                  )
+                )
+                (cat_bias_v): QuantizedConcat(
+                  (param_quantizers): ModuleDict()
+                  (input_quantizers): ModuleList(
+                    (0): None
+                  )
+                  (output_quantizers): ModuleList(
+                    (0): None
+                  )
+                )
+              )
+              (proj_drop): QuantizedDropout(
+                p=0.0, inplace=False
+                (param_quantizers): ModuleDict()
+                (input_quantizers): ModuleList(
+                  (0): None
+                )
+                (output_quantizers): ModuleList(
+                  (0): None
+                )
+              )
+              (dropout_layer): Dropout(p=0.0, inplace=False)
+            )
+          )
+          (ffns): ModuleList(
+            (0): FFN(
+              (activate): QuantizedReLU(
+                inplace=True
+                (param_quantizers): ModuleDict()
+                (input_quantizers): ModuleList(
+                  (0): None
+                )
+                (output_quantizers): ModuleList(
+                  (0): None
+                )
+              )
+              (layers): Sequential(
+                (0): Sequential(
+                  (0): QuantizedLinear(
+                    in_features=256, out_features=512, bias=True
+                    (param_quantizers): ModuleDict(
+                      (weight): QuantizeDequantize(shape=(), qmin=-128, qmax=127, symmetric=True)
+                      (bias): None
+                    )
+                    (input_quantizers): ModuleList(
+                      (0): None
+                    )
+                    (output_quantizers): ModuleList(
+                      (0): None
+                    )
+                  )
+                  (1): QuantizedReLU(
+                    inplace=True
+                    (param_quantizers): ModuleDict()
+                    (input_quantizers): ModuleList(
+                      (0): None
+                    )
+                    (output_quantizers): ModuleList(
+                      (0): None
+                    )
+                  )
+                  (2): QuantizedDropout(
+                    p=0.0, inplace=False
+                    (param_quantizers): ModuleDict()
+                    (input_quantizers): ModuleList(
+                      (0): None
+                    )
+                    (output_quantizers): ModuleList(
+                      (0): None
+                    )
+                  )
+                )
+                (1): QuantizedLinear(
+                  in_features=512, out_features=256, bias=True
+                  (param_quantizers): ModuleDict(
+                    (weight): QuantizeDequantize(shape=(), qmin=-128, qmax=127, symmetric=True)
+                    (bias): None
+                  )
+                  (input_quantizers): ModuleList(
+                    (0): None
+                  )
+                  (output_quantizers): ModuleList(
+                    (0): None
+                  )
+                )
+                (2): QuantizedDropout(
+                  p=0.0, inplace=False
+                  (param_quantizers): ModuleDict()
+                  (input_quantizers): ModuleList(
+                    (0): None
+                  )
+                  (output_quantizers): ModuleList(
+                    (0): None
+                  )
+                )
+              )
+              (dropout_layer): Identity()
+            )
+          )
+          (norms): ModuleList(
+            (0-1): 2 x QuantizedLayerNorm(
+              (256,), eps=1e-05, elementwise_affine=True
+              (param_quantizers): ModuleDict(
+                (weight): QuantizeDequantize(shape=(), qmin=0, qmax=255, symmetric=False)
+                (bias): None
+              )
+              (input_quantizers): ModuleList(
+                (0): None
+              )
+              (output_quantizers): ModuleList(
+                (0): None
+              )
+            )
+          )
+        )
+      )
+    )
+  )
+)

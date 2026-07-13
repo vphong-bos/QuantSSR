@@ -1,0 +1,70 @@
+{
+  "defaults": {
+    "ops": {
+      "is_output_quantized": "True",
+      "is_symmetric": "True"
+    },
+    "params": {
+      "is_quantized": "True",
+      "is_symmetric": "True"
+    },
+    "strict_symmetric": "False",
+    "per_channel_quantization": "True"
+  },
+
+  "params": {
+    "bias": {
+      "is_quantized": "False"
+    }
+  },
+
+  "op_type": {
+    "Conv": {
+      "per_channel_quantization": "True"
+    },
+    "Gemm": {
+      "per_channel_quantization": "True"
+    },
+    "MatMul": {
+      "per_channel_quantization": "True"
+    },
+    "Concat": {
+      "is_output_quantized": "True"
+    },
+    "Shape": {
+      "is_output_quantized": "True"
+    },
+    "Mul": {
+      "is_output_quantized": "True"
+    },
+    "Add": {
+      "is_output_quantized": "True"
+    },
+    "Gather": {
+      "is_output_quantized": "True"
+    },
+    "Reshape": {
+      "is_output_quantized": "True"
+    },
+    "DummyQuant": {
+      "is_output_quantized": "True"
+    }
+  },
+
+  "supergroups": [
+    { "op_list": ["Conv", "Relu"] },
+    { "op_list": ["Conv", "BatchNormalization", "Relu"] },
+    { "op_list": ["Conv", "Identity", "Relu"] },
+    { "op_list": ["Gemm", "Relu"] },
+    { "op_list": ["MatMul", "Add"] },
+    { "op_list": ["Add", "Relu"] }
+  ],
+
+  "model_input": {
+    "is_input_quantized": "True"
+  },
+
+  "model_output": {
+    "is_output_quantized": "True"
+  }
+}
