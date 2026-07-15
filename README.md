@@ -145,7 +145,7 @@ python build_quantized_model.py \
   --config ssr/projects/configs/SSR_e2e.py \
   --checkpoint "${DATAROOT}/ckpts/ssr_pt.pth" \
   --calib_batches 1024 \
-  --calib_max_samples 323 \
+  --calib_max_samples 10000 \
   --auto_calib_representative \
   --auto_calib_exact_samples 1000 \
   --enable_bn_fold \
@@ -162,13 +162,15 @@ export PY_DEPS_DIR="${PY310_ENV}/lib/python3.10/site-packages"
 python run_demo.py \
   --config_path config/fully_symmetric.json \
   --config ssr/projects/configs/SSR_e2e.py \
-  --fp32_weights ssr/data/ckpts/ssr_pt.pth \
-  --quant_weights quantized_export/vad_detector_int8/vad_detector_int8.pth \
-  --encoding_path quantized_export/vad_detector_int8/vad_detector_int8_torch.encodings \
+  --fp32_checkpoint_path ssr/data/ckpts/ssr_pt.pth \
+  --quant_checkpoint_path quantized_export/vad_detector_int8/vad_detector_int8.pth \
+  --encodings_path quantized_export/vad_detector_int8/vad_detector_int8_torch.encodings \
   --enable_bn_fold \
   --visualize \
   --bev_map
 ```
+
+The demo running took so much times 
 
 ## 8) Run evaluation
 
@@ -188,6 +190,11 @@ python run_eval.py \
   --enable_bn_fold
 ```
 
+Expected result (only 3 first metrics (plan_L2_1s, plan_L2_2s, plan_L3_2s) important, and only plan_L2_2s used for evaluation to choose best model): 
+
+{'plan_L2_1s': 0.19488016126951113, 'plan_L2_2s': 0.36977744660664363, 'plan_L2_3s': 0.6370217038783493, 'plan_obj_col_1s': 0.0, 'plan_obj_col_2s': 0.0, 'plan_obj_col_3s': 6.511688674886516e-05, 'plan_obj_box_col_1s': 0.0017581558898222308, 'plan_obj_box_col_2s': 0.0021488571986716157, 'plan_obj_box_col_3s': 0.002995376732228766, 'fut_valid_flag': 1.0, 'plan_L2_stp3_1s': 0.25835076496265563, 'plan_obj_col_stp3_1s': 0.0, 'plan_obj_box_col_stp3_1s': 0.0017581558898222308, 'plan_L2_stp3_2s': 0.6620932291560111, 'plan_obj_col_stp3_2s': 0.0, 'plan_obj_box_col_stp3_2s': 0.0027349091619456923, 'plan_L2_stp3_3s': 1.3696016561285487, 'plan_obj_col_stp3_3s': 0.0001953506544246923, 'plan_obj_box_col_stp3_3s': 0.006251220941590154}
+
+The qparams (scales in, scale out,...) inside created model could be variated based on the calib images choosed, this behavior is expected, but drop in evaluation metrics and quantized model output (in demo) different much from original model is critical, please contact phong.vu@bos-semi.com.
 ## 9) Common issues
 
 1. `nvcc was not found`

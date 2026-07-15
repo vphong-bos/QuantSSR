@@ -1,0 +1,76 @@
+{
+  "defaults": {
+    "ops": {
+      "is_output_quantized": "True",
+      "is_symmetric": "True"
+    },
+    "params": {
+      "is_quantized": "True",
+      "is_symmetric": "True"
+    },
+    "strict_symmetric": "False",
+    "unsigned_symmetric": "False",
+    "per_channel_quantization": "False"
+  },
+  "params": {
+    "weight": {
+      "is_quantized": "True",
+      "is_symmetric": "True"
+    },
+    "bias": {
+      "is_quantized": "False"
+    }
+  },
+  "op_type": {
+    "Conv": {
+      "is_input_quantized": "True",
+      "is_output_quantized": "True",
+      "is_symmetric": "True",
+      "per_channel_quantization": "True",
+      "params": {
+        "weight": {
+          "is_quantized": "True",
+          "is_symmetric": "True"
+        },
+        "bias": {
+          "is_quantized": "False"
+        }
+      }
+    },
+    "Gemm": {
+      "is_input_quantized": "True",
+      "is_output_quantized": "True",
+      "is_symmetric": "True",
+      "per_channel_quantization": "True",
+      "params": {
+        "weight": {
+          "is_quantized": "True",
+          "is_symmetric": "True"
+        },
+        "bias": {
+          "is_quantized": "False"
+        }
+      }
+    },
+    "MatMul": {
+      "is_input_quantized": "True",
+      "is_output_quantized": "True",
+      "is_symmetric": "True"
+    },
+    "Add": {
+      "is_input_quantized": "True",
+      "is_output_quantized": "True",
+      "is_symmetric": "True"
+    },
+    "Concat": {
+      "is_input_quantized": "True",
+      "is_output_quantized": "True",
+      "is_symmetric": "True"
+    }
+  },
+  "supergroups": [],
+  "model_input": {
+    "is_input_quantized": "True"
+  },
+  "model_output": {}
+}

@@ -1,5 +1,8 @@
 quantized_export
+exported_models
 py310_ssr
+mrquant/quantized_export_ssr/onnx
+mrquant/quantized_export_ssr/ssr_amp
 
 __pycache__/
 *.py[cod]
