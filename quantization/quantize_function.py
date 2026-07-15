@@ -1219,6 +1219,86 @@ def log_uninitialized_quantizers(sim: QuantizationSimModel) -> None:
                     )
 
 
+def find_activation_quantizer_template(sim: QuantizationSimModel) -> nn.Module:
+    for name, module in sim.model.named_modules():
+        if ".input_quantizers" in name or ".output_quantizers" in name or ".param_quantizers" in name:
+            continue
+
+        for attr in ("output_quantizers", "input_quantizers"):
+            quantizers = getattr(module, attr, None)
+            if quantizers is None:
+                continue
+            for quantizer in quantizers:
+                if quantizer is not None:
+                    return copy.deepcopy(quantizer)
+
+    raise RuntimeError("Could not find activation quantizer template for encoding import")
+
+
+def force_activation_quantizers_for_encoding_import(sim: QuantizationSimModel) -> None:
+    template = find_activation_quantizer_template(sim)
+    forced_linears = 0
+    forced_matmuls = 0
+
+    for name, module in sim.model.named_modules():
+        cls_name = module.__class__.__name__
+        is_matmul_module = cls_name in {"MatMulOp", "QuantizedMatMulOp"} or "matmul_ops" in name
+        if is_matmul_module and hasattr(module, "input_quantizers") and hasattr(module, "output_quantizers"):
+            while len(module.input_quantizers) < 2:
+                module.input_quantizers.append(None)
+            if len(module.output_quantizers) == 0:
+                module.output_quantizers = nn.ModuleList([None])
+
+            for index in range(2):
+                if module.input_quantizers[index] is None:
+                    module.input_quantizers[index] = copy.deepcopy(template)
+                if hasattr(module.input_quantizers[index], "enabled"):
+                    module.input_quantizers[index].enabled = True
+
+            if module.output_quantizers[0] is None:
+                module.output_quantizers[0] = copy.deepcopy(template)
+            if hasattr(module.output_quantizers[0], "enabled"):
+                module.output_quantizers[0].enabled = True
+            forced_matmuls += 1
+            continue
+
+        is_linear_module = isinstance(module, torch.nn.Linear) or "Linear" in cls_name
+        if not is_linear_module:
+            continue
+
+        input_quantizers = getattr(module, "input_quantizers", None)
+        if input_quantizers is not None:
+            while len(input_quantizers) < 1:
+                input_quantizers.append(None)
+            if input_quantizers[0] is None:
+                input_quantizers[0] = copy.deepcopy(template)
+            if hasattr(input_quantizers[0], "enabled"):
+                input_quantizers[0].enabled = True
+
+        output_quantizers = getattr(module, "output_quantizers", None)
+        if output_quantizers is not None:
+            if len(output_quantizers) == 0:
+                module.output_quantizers = nn.ModuleList([None])
+                output_quantizers = module.output_quantizers
+            if output_quantizers[0] is None:
+                output_quantizers[0] = copy.deepcopy(template)
+            if hasattr(output_quantizers[0], "enabled"):
+                output_quantizers[0].enabled = True
+
+        param_quantizers = getattr(module, "param_quantizers", None)
+        if param_quantizers is not None:
+            for quantizer in param_quantizers.values():
+                if quantizer is not None and hasattr(quantizer, "enabled"):
+                    quantizer.enabled = True
+
+        forced_linears += 1
+
+    print(
+        f"[TORCH] Forced activation quantizers before encoding import: "
+        f"{forced_linears} Linear modules, {forced_matmuls} MatMul modules"
+    )
+
+
 def build_onnx_session(
     quant_weights: str,
     provider: str,
@@ -1350,6 +1430,7 @@ def rebuild_model_with_encodings(
         skip_layer_names=skip_layer_names,
     )
 
+    force_activation_quantizers_for_encoding_import(sim)
     print("has load_encodings:", hasattr(sim, "load_encodings"))
     sim.load_encodings(encoding_path, strict=True, partial=False)
 

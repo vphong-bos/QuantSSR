@@ -1,4 +1,5 @@
 import argparse
+import gc
 import os
 import os.path as osp
 import pathlib
@@ -75,6 +76,7 @@ from quantization.quant_techniques import (
     maybe_run_cle,
     maybe_run_seq_mse,
 )
+from mrquant.aimet_ssr import force_all_linear_quantizers, force_all_matmul_quantizers
 from ssr.projects.mmdet3d_plugin.SSR.model import load_default_model
 
 from ssr.projects.mmdet3d_plugin.SSR.modules.temporal_self_attention import DummyQuant
@@ -232,6 +234,176 @@ def resolve_runtime_device(requested_device, *, allow_cpu_fallback=False):
             print(f"{message}\nFalling back to CPU because --allow_cpu_fallback was set.")
             return torch.device("cpu")
         raise RuntimeError(message) from exc
+
+def format_num_bytes(num_bytes):
+    if num_bytes is None:
+        return "unknown"
+
+    value = float(num_bytes)
+    for unit in ("B", "KiB", "MiB", "GiB", "TiB"):
+        if value < 1024.0 or unit == "TiB":
+            return f"{value:.2f} {unit}"
+        value /= 1024.0
+
+
+def get_available_cpu_memory_bytes():
+    try:
+        pages = os.sysconf("SC_AVPHYS_PAGES")
+        page_size = os.sysconf("SC_PAGE_SIZE")
+        if pages > 0 and page_size > 0:
+            return int(pages) * int(page_size)
+    except (AttributeError, OSError, ValueError):
+        pass
+
+    try:
+        with open("/proc/meminfo", "r", encoding="utf-8") as handle:
+            for line in handle:
+                if line.startswith("MemAvailable:"):
+                    return int(line.split()[1]) * 1024
+    except (OSError, ValueError, IndexError):
+        pass
+
+    return None
+
+
+def get_available_cuda_memory_bytes(device):
+    if device.type != "cuda" or not torch.cuda.is_available():
+        return None
+
+    try:
+        free_bytes, _ = torch.cuda.mem_get_info(device)
+        return int(free_bytes)
+    except RuntimeError:
+        return None
+
+
+def estimate_model_tensor_bytes(model):
+    total = 0
+    for param in model.parameters():
+        total += param.numel() * param.element_size()
+    for buffer in model.buffers():
+        total += buffer.numel() * buffer.element_size()
+    return total
+
+
+def estimate_onnx_export_working_set_bytes(model, dummy_input):
+    dummy_bytes = 0
+    if torch.is_tensor(dummy_input):
+        dummy_bytes = dummy_input.numel() * dummy_input.element_size()
+    model_bytes = estimate_model_tensor_bytes(model)
+    return max(model_bytes * 6 + dummy_bytes * 4, model_bytes + dummy_bytes)
+
+
+def clear_export_memory(device=None):
+    gc.collect()
+    if torch.cuda.is_available():
+        if device is not None and device.type == "cuda":
+            with torch.cuda.device(device):
+                torch.cuda.empty_cache()
+        else:
+            torch.cuda.empty_cache()
+
+
+def is_export_oom_error(exc):
+    if isinstance(exc, torch.OutOfMemoryError):
+        return True
+
+    text = str(exc).lower()
+    oom_markers = (
+        "out of memory",
+        "cuda error: out of memory",
+        "std::bad_alloc",
+        "can't allocate memory",
+        "cannot allocate memory",
+    )
+    return any(marker in text for marker in oom_markers)
+
+
+def plan_onnx_export_devices(sim, dummy_input, runtime_device, requested_device):
+    requested_device = requested_device.lower()
+    cpu_device = torch.device("cpu")
+    if requested_device == "cpu":
+        return [cpu_device]
+    if requested_device == "runtime":
+        return [runtime_device]
+    if requested_device != "auto":
+        raise ValueError(f"Unsupported onnx export device policy: {requested_device}")
+
+    if runtime_device.type != "cuda":
+        return [cpu_device]
+
+    estimated_bytes = estimate_onnx_export_working_set_bytes(sim.model, dummy_input)
+    cpu_available = get_available_cpu_memory_bytes()
+    gpu_available = get_available_cuda_memory_bytes(runtime_device)
+
+    print("QDQ ONNX export memory snapshot:")
+    print(f"  estimated working set: {format_num_bytes(estimated_bytes)}")
+    print(f"  available CPU RAM: {format_num_bytes(cpu_available)}")
+    print(f"  available {runtime_device} memory: {format_num_bytes(gpu_available)}")
+    print(
+        "Auto ONNX export prefers CPU first because a GPU OOM can SIGKILL the process "
+        "before in-process retry logic gets a chance to fall back."
+    )
+
+    candidates = [cpu_device, runtime_device]
+    print("QDQ ONNX export device order:", ", ".join(str(device) for device in candidates))
+    return candidates
+
+
+def export_qdq_onnx(sim, prepared_batch, dummy_input, runtime_device, args):
+    export_dir = osp.join(args.work_dir, "onnx")
+    os.makedirs(export_dir, exist_ok=True)
+    onnx_path = osp.join(export_dir, f"{args.export_prefix}.onnx")
+
+    candidate_devices = plan_onnx_export_devices(
+        sim,
+        dummy_input,
+        runtime_device,
+        args.onnx_export_device,
+    )
+    current_batch = prepared_batch
+    current_dummy = dummy_input
+    last_exc = None
+
+    for export_device in candidate_devices:
+        clear_export_memory(export_device)
+        try:
+            current_batch, export_dummy = prepare_export_state(
+                sim,
+                current_batch,
+                current_dummy,
+                export_device,
+                f"QDQ ONNX export device check ({export_device})",
+            )
+            print(f"Exporting quantized model to ONNX QDQ on {export_device}...")
+            aimet_onnx.export(
+                sim.model.eval(),
+                (export_dummy,),
+                onnx_path,
+                input_names=["input"],
+                output_names=["output"],
+                opset_version=20,
+                export_int32_bias=True,
+                prequantize_constants=True,
+                dynamo=False,
+            )
+            print(f"Exported QDQ ONNX to: {onnx_path}")
+            return current_batch, export_dummy
+        except Exception as exc:
+            last_exc = exc
+            if len(candidate_devices) == 1 or not is_export_oom_error(exc):
+                raise
+            print(
+                f"QDQ ONNX export on {export_device} hit an out-of-memory condition: {exc}"
+            )
+            print("Clearing caches and retrying ONNX export on the next device...")
+            clear_export_memory(export_device)
+            current_dummy = export_dummy if 'export_dummy' in locals() else current_dummy
+
+    if last_exc is not None:
+        raise last_exc
+    raise RuntimeError("No device available for QDQ ONNX export")
+
 
 @contextmanager
 def debug_tensor_bool_mul():
@@ -462,6 +634,15 @@ def dump_deformable_attention_real_modules(sim):
         if hasattr(module, "output_quantizers"):
             print("   output_quantizers:", module.output_quantizers)
 
+
+def maybe_force_mm_quantizers(sim, enabled):
+    if not enabled:
+        return
+
+    print("Forcing MatMul/Linear quantizers before compute_encodings...")
+    force_all_matmul_quantizers(sim)
+    force_all_linear_quantizers(sim)
+
 # -----------------------------------------------------------------------------
 # CLI
 # -----------------------------------------------------------------------------
@@ -603,6 +784,11 @@ def parse_args(argv=None):
     )
     parser.add_argument("--enable_seq_mse", action="store_true", help="apply AIMET SeqMSE")
     parser.add_argument("--seq_mse_num_batches", type=int, default=8, help="batches for SeqMSE")
+    parser.add_argument(
+        "--force_mm_quant",
+        action="store_true",
+        help="force MatMul and Linear activation quantizers before encoding calibration",
+    )
 
     parser.add_argument("--fuse_conv_bn", action="store_true", help="apply mmcv fuse_conv_bn before AIMET")
 
@@ -614,6 +800,13 @@ def parse_args(argv=None):
     parser.add_argument("--export_prefix", type=str, default="vad_detector_int8")
     parser.add_argument("--no_export", action="store_true", help="skip AIMET export")
     parser.add_argument("--export_onnx", action="store_true", help="also export AIMET QDQ ONNX")
+    parser.add_argument(
+        "--onnx_export_device",
+        type=str,
+        default="auto",
+        choices=["auto", "cpu", "runtime"],
+        help="device policy for aimet_onnx.export; auto picks between CPU RAM and runtime-device memory",
+    )
 
     parser.add_argument(
         "--calib_max_samples",
@@ -762,6 +955,7 @@ def main(args):
 
     print("Computing encodings with calibration data...")
     calib_start = time.time()
+    maybe_force_mm_quantizers(sim, args.force_mm_quant)
 
     sim.compute_encodings(
         forward_pass_callback=calibration_forward_pass,
@@ -786,10 +980,9 @@ def main(args):
         recalib_start = time.time()
         dump_deformable_attention_real_modules(sim)
 
+        maybe_force_mm_quantizers(sim, args.force_mm_quant)
         force_deformable_attention_child_output_quant(sim, "value_proj")
-        
         force_deformable_attention_child_output_quant(sim, "attention_weights")
-        
         force_deformable_attention_child_output_quant(sim, "sampling_offsets")
 
         sim.compute_encodings(
@@ -817,6 +1010,18 @@ def main(args):
             "Export device check",
         )
 
+    # QuantSim was created with in_place=False, so from this point onward we can
+    # release calibration-only objects before export to reduce peak host RAM use.
+    del model
+    del wrapped_model
+    del first_batch
+    del real_img
+    del cfg
+    del dataset
+    del data_loader
+    del calibration_data_loader
+    clear_export_memory(runtime_device)
+
     if not args.no_export:
         export_dir = osp.join(args.work_dir, args.export_prefix)
         os.makedirs(export_dir, exist_ok=True)
@@ -837,32 +1042,14 @@ def main(args):
         )
         print("AIMET export completed successfully.")
 
-        if args.export_onnx:
-            prepared_batch, dummy_input = prepare_export_state(
-                sim,
-                prepared_batch,
-                dummy_input,
-                runtime_device,
-                "Post-AIMET export device restore",
-            )
-
     if args.export_onnx:
-        export_dir = osp.join(args.work_dir, "onnx")
-        os.makedirs(export_dir, exist_ok=True)
-        onnx_path = osp.join(export_dir, f"{args.export_prefix}.onnx")
-        print("Exporting quantized model to ONNX QDQ...")
-        aimet_onnx.export(
-            sim.model.eval(),
-            (dummy_input,),   # tuple is safer
-            onnx_path,
-            input_names=["input"],
-            output_names=["output"],
-            opset_version=20,
-            export_int32_bias=False,
-            prequantize_constants=True,
-            dynamo=False,    # try legacy exporter if AIMET forwards this
+        prepared_batch, dummy_input = export_qdq_onnx(
+            sim,
+            prepared_batch,
+            dummy_input,
+            runtime_device,
+            args,
         )
-        print(f"Exported QDQ ONNX to: {onnx_path}")
 
     rank, _ = get_dist_info()
     if rank == 0:

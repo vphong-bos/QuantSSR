@@ -27,4 +27,6 @@ def prepare_cfg(cfg):
             for ds_cfg in cfg.data.test:
                 ds_cfg.pipeline = replace_ImageToTensor(ds_cfg.pipeline)
 
+    samples_per_gpu = 1
+
     return cfg, samples_per_gpu
