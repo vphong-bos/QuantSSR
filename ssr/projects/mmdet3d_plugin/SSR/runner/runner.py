@@ -35,6 +35,7 @@ class SSRRunner:
         double_cq: bool = False,
         dataset: Optional[Any] = None,
         enable_bn_fold: Optional[Any] = None,
+        force_mm_quant: bool = False,
     ) -> None:
         # Basic parameters
         self.device = device
@@ -59,6 +60,7 @@ class SSRRunner:
             quant_checkpoint_path=quant_checkpoint_path,
             encodings_path=encodings_path,
             enable_bn_fold=enable_bn_fold,
+            force_mm_quant=force_mm_quant,
         )
 
         # I/O storage

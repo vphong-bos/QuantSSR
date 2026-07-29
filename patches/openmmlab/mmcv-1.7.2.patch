@@ -473,3 +473,23 @@ index 8073ebb..5d928a0 100644
  
          output = self.output_proj(output)
  
+         return output
+diff --git a/mmdet3d/__init__.py b/mmdet3d/__init__.py
+--- a/mmdet3d/__init__.py
++++ b/mmdet3d/__init__.py
+@@ -19,10 +19,11 @@ mmcv_minimum_version = '1.5.2'
+ mmcv_maximum_version = '1.7.0'
+ mmcv_version = digit_version(mmcv.__version__)
+ 
+-assert (mmcv_version >= digit_version(mmcv_minimum_version)
+-        and mmcv_version <= digit_version(mmcv_maximum_version)), \
+-    f'MMCV=={mmcv.__version__} is used but incompatible. ' \
+-    f'Please install mmcv>={mmcv_minimum_version}, <={mmcv_maximum_version}.'
++# Patched for the SSR environment: allow the locally-installed mmcv build.
++# assert (mmcv_version >= digit_version(mmcv_minimum_version)
++#         and mmcv_version <= digit_version(mmcv_maximum_version)), \
++#     f'MMCV=={mmcv.__version__} is used but incompatible. ' \
++#     f'Please install mmcv>={mmcv_minimum_version}, <={mmcv_maximum_version}.'
+ 
+ mmdet_minimum_version = '2.24.0'
+ mmdet_maximum_version = '3.0.0'

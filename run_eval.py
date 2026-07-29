@@ -20,6 +20,7 @@ print("PY_DEPS_DIR =", py_deps)
 print("sys.path[:6] =", sys.path[:6])
 
 import argparse
+import shutil
 import numpy as np
 import torch
 import mmcv
@@ -47,6 +48,7 @@ from evaluation.eval_dataset import build_eval_loader
 from evaluation.eval_metrics import evaluate_model
 from ssr.projects.mmdet3d_plugin.SSR.model import load_default_model
 from quantization.quantize_function import load_quantized_model
+from mrquant.aimet_ssr import force_direct_qdq_for_matmul_io_inplace
 
 warnings.filterwarnings("ignore")
 
@@ -152,6 +154,36 @@ def compute_pcc(fp32_results, quant_results, eps=1e-12):
     pcc = np.corrcoef(fp32_vec, quant_vec)[0, 1]
     return float(pcc), n
 
+
+def maybe_prepare_forced_direct_qdq_mm_onnx(quant_weights, enabled):
+    if not enabled or not quant_weights:
+        return quant_weights
+
+    ext = osp.splitext(quant_weights)[1].lower()
+    if ext != ".onnx":
+        print("[EVAL] --force_direct_qdq_mm ignored because --quant_weights is not an ONNX file")
+        return quant_weights
+
+    stem = osp.splitext(osp.basename(quant_weights))[0]
+    suffix = "_force_direct_qdq_mm"
+    if stem.endswith(suffix):
+        print(f"[EVAL] Using provided direct-QDQ MatMul ONNX: {quant_weights}")
+        return quant_weights
+
+    forced_path = osp.join(osp.dirname(quant_weights), f"{stem}{suffix}.onnx")
+    src_mtime = osp.getmtime(quant_weights)
+    needs_refresh = not osp.exists(forced_path) or osp.getmtime(forced_path) < src_mtime
+
+    if needs_refresh:
+        print(f"[EVAL] Preparing direct-QDQ MatMul ONNX: {forced_path}")
+        shutil.copy2(quant_weights, forced_path)
+        force_direct_qdq_for_matmul_io_inplace(forced_path)
+    else:
+        print(f"[EVAL] Reusing direct-QDQ MatMul ONNX: {forced_path}")
+
+    return forced_path
+
+
 def parse_args():
     parser = argparse.ArgumentParser(description="MMDet test (and eval) a model")
     parser.add_argument("--config_path", help="config for sim model quantization")
@@ -192,7 +224,17 @@ def parse_args():
         default="CPUExecutionProvider",
         help="Choose onnx provider",
     )
-    
+    parser.add_argument(
+        "--force_direct_qdq_mm",
+        action="store_true",
+        help="when --quant_weights is an ONNX file, evaluate a sibling MatMul direct-QDQ forced copy",
+    )
+    parser.add_argument(
+        "--force_mm_quant",
+        action="store_true",
+        help="when rebuilding a torch quant sim from checkpoint plus encodings, force MatMul and Linear quantizers before loading encodings",
+    )
+
     args = parser.parse_args()
     if "LOCAL_RANK" not in os.environ:
         os.environ["LOCAL_RANK"] = str(args.local_rank)
@@ -239,8 +281,12 @@ def main():
             print(dataset.evaluate(fp32_results, metric=args.eval))
 
     if args.quant_weights:
+        quant_weights = maybe_prepare_forced_direct_qdq_mm_onnx(
+            args.quant_weights,
+            args.force_direct_qdq_mm,
+        )
         quant_obj = load_quantized_model(
-            quant_weights=args.quant_weights,
+            quant_weights=quant_weights,
             device=args.device,
             graph_optimization_level=args.graph_optimization_level,
             provider=args.provider,
@@ -249,6 +295,7 @@ def main():
             fuse_conv_bn=args.fuse_conv_bn,
             config_path=args.config_path,
             enable_bn_fold=args.enable_bn_fold,
+            force_mm_quant=args.force_mm_quant,
         )
 
         # Export model structure for debugging

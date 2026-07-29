@@ -1743,36 +1743,30 @@ def _make_direct_qdq_pair(
     return q_node, dq_node, dq_out
 
 
-def force_direct_qdq_for_matmul_io_model(model: onnx.ModelProto) -> Tuple[int, int, int, int]:
-    """
-    Insert explicit QDQ at every MatMul input and output when existing qparams can
-    be recovered from nearby QDQ nodes.
-
-    This is primarily a reporting/debug export pass. It makes extraction simple:
-      MatMul input producer  -> DequantizeLinear
-      MatMul output consumer -> QuantizeLinear
-
-    It does not invent new calibrated scales. It only reuses scales already
-    present upstream/downstream in the AIMET QDQ graph.
-    """
+def force_direct_qdq_for_op_io_model(
+    model: onnx.ModelProto,
+    target_op_types: Set[str],
+    label: str,
+) -> Tuple[int, int, int, int]:
+    """Insert explicit QDQ at every target-op input and output when qparams can be reused."""
     producer, consumers = build_producer_consumer_maps(model)
     new_nodes = []
     inserted_inputs = 0
     skipped_inputs = 0
     inserted_outputs = 0
     skipped_outputs = 0
+    label_tag = label.upper()
 
     for node_idx, node in enumerate(model.graph.node):
-        if node.op_type not in {"MatMul", "Gemm"}:
+        if node.op_type not in target_op_types:
             new_nodes.append(node)
             continue
 
         new_node = copy.deepcopy(node)
         prefix_nodes = []
         suffix_nodes = []
-        node_label = node.name or f"MatMul_{node_idx}"
+        node_label = node.name or f"{label}_{node_idx}"
 
-        # Force direct QDQ before every MatMul input.
         for input_idx, input_tensor in enumerate(list(new_node.input)):
             if _is_direct_dq_input(input_tensor, producer):
                 continue
@@ -1780,7 +1774,7 @@ def force_direct_qdq_for_matmul_io_model(model: onnx.ModelProto) -> Tuple[int, i
             qparams = _find_upstream_dq_for_direct_input(input_tensor, producer)
             if qparams is None:
                 print(
-                    f"[MATMUL DIRECT QDQ][SKIP INPUT] {node_label} input {input_idx}: "
+                    f"[{label_tag} DIRECT QDQ][SKIP INPUT] {node_label} input {input_idx}: "
                     f"no upstream DequantizeLinear through safe transparent ops for tensor={input_tensor}"
                 )
                 skipped_inputs += 1
@@ -1788,7 +1782,7 @@ def force_direct_qdq_for_matmul_io_model(model: onnx.ModelProto) -> Tuple[int, i
 
             if qparams["unsafe_axis"]:
                 print(
-                    f"[MATMUL DIRECT QDQ][SKIP INPUT] {node_label} input {input_idx}: "
+                    f"[{label_tag} DIRECT QDQ][SKIP INPUT] {node_label} input {input_idx}: "
                     f"per-channel axis is unsafe after transparent path; "
                     f"reason={qparams['axis_reason']}, tensor={input_tensor}, "
                     f"walked={qparams['walked_ops']}"
@@ -1808,14 +1802,12 @@ def force_direct_qdq_for_matmul_io_model(model: onnx.ModelProto) -> Tuple[int, i
             new_node.input[input_idx] = dq_out
             inserted_inputs += 1
             print(
-                f"[MATMUL DIRECT QDQ][INSERT INPUT] {node_label} input {input_idx}: "
+                f"[{label_tag} DIRECT QDQ][INSERT INPUT] {node_label} input {input_idx}: "
                 f"{input_tensor} -> QDQ -> {dq_out}, "
                 f"scale={qparams['scale']}, zp={qparams['zero_point']}, "
                 f"axis={qparams['axis']}, walked={qparams['walked_ops']}"
             )
 
-        # Force direct QDQ after every MatMul output when an existing downstream
-        # QuantizeLinear scale can be recovered.
         for output_idx, output_tensor in enumerate(list(new_node.output)):
             if _has_direct_q_output(output_tensor, consumers):
                 continue
@@ -1823,7 +1815,7 @@ def force_direct_qdq_for_matmul_io_model(model: onnx.ModelProto) -> Tuple[int, i
             qparams = _find_downstream_q_for_direct_output(output_tensor, consumers)
             if qparams is None:
                 print(
-                    f"[MATMUL DIRECT QDQ][SKIP OUTPUT] {node_label} output {output_idx}: "
+                    f"[{label_tag} DIRECT QDQ][SKIP OUTPUT] {node_label} output {output_idx}: "
                     f"no downstream QuantizeLinear through safe transparent ops for tensor={output_tensor}"
                 )
                 skipped_outputs += 1
@@ -1843,7 +1835,7 @@ def force_direct_qdq_for_matmul_io_model(model: onnx.ModelProto) -> Tuple[int, i
             suffix_nodes.extend([q_node, dq_node])
             inserted_outputs += 1
             print(
-                f"[MATMUL DIRECT QDQ][INSERT OUTPUT] {node_label} output {output_idx}: "
+                f"[{label_tag} DIRECT QDQ][INSERT OUTPUT] {node_label} output {output_idx}: "
                 f"{pre_qdq_tensor} -> QDQ -> {output_tensor}, "
                 f"scale={qparams['scale']}, zp={qparams['zero_point']}, "
                 f"axis={qparams['axis']}, walked={qparams['walked_ops']}"
@@ -1858,25 +1850,44 @@ def force_direct_qdq_for_matmul_io_model(model: onnx.ModelProto) -> Tuple[int, i
     return inserted_inputs, skipped_inputs, inserted_outputs, skipped_outputs
 
 
-def force_direct_qdq_for_matmul_io_inplace(onnx_path: str) -> None:
-    """Apply direct MatMul-boundary QDQ insertion in-place to an exported ONNX."""
-    log_section("ONNX Postprocess: Force Direct QDQ For MatMul Inputs/Outputs")
+def force_direct_qdq_for_matmul_io_model(model: onnx.ModelProto) -> Tuple[int, int, int, int]:
+    return force_direct_qdq_for_op_io_model(model, {"MatMul", "Gemm"}, "MatMul")
+
+
+def force_direct_qdq_for_conv_io_model(model: onnx.ModelProto) -> Tuple[int, int, int, int]:
+    return force_direct_qdq_for_op_io_model(model, {"Conv"}, "Conv")
+
+
+def _force_direct_qdq_for_op_io_inplace(
+    onnx_path: str,
+    apply_fn,
+    label: str,
+) -> None:
+    log_section(f"ONNX Postprocess: Force Direct QDQ For {label} Inputs/Outputs")
     model = onnx.load(onnx_path)
-    inserted_i, skipped_i, inserted_o, skipped_o = force_direct_qdq_for_matmul_io_model(model)
+    inserted_i, skipped_i, inserted_o, skipped_o = apply_fn(model)
 
     try:
         onnx.checker.check_model(model)
     except Exception as exc:
-        print(f"[WARN] ONNX checker failed after direct MatMul QDQ insertion: {exc}")
+        print(f"[WARN] ONNX checker failed after direct {label} QDQ insertion: {exc}")
         print("[WARN] Saving model anyway because this pass is intended for debug/report extraction.")
 
     onnx.save(model, onnx_path)
     print(
-        "Direct MatMul QDQ postprocess summary: "
+        f"Direct {label} QDQ postprocess summary: "
         f"inserted_inputs={inserted_i}, skipped_inputs={skipped_i}, "
         f"inserted_outputs={inserted_o}, skipped_outputs={skipped_o}"
     )
     print(f"Updated ONNX in-place: {onnx_path}")
+
+
+def force_direct_qdq_for_matmul_io_inplace(onnx_path: str) -> None:
+    _force_direct_qdq_for_op_io_inplace(onnx_path, force_direct_qdq_for_matmul_io_model, "MatMul")
+
+
+def force_direct_qdq_for_conv_io_inplace(onnx_path: str) -> None:
+    _force_direct_qdq_for_op_io_inplace(onnx_path, force_direct_qdq_for_conv_io_model, "Conv")
 
 
 # -----------------------------------------------------------------------------
@@ -1915,14 +1926,6 @@ def parse_args(argv: Optional[Sequence[str]] = None):
     parser.add_argument("--aimet_export_device", type=str, default="cpu", choices=["cpu", "cuda"])
     parser.add_argument("--onnx_opset", type=int, default=21)
     parser.add_argument("--optimize_onnx", action="store_true")
-    parser.add_argument(
-        "--no_force_direct_matmul_qdq",
-        action="store_true",
-        help=(
-            "Disable ONNX post-processing that inserts direct QDQ nodes immediately "
-            "before and after MatMul when reusable upstream/downstream scales exist."
-        ),
-    )
     parser.add_argument("--skip_quant_param_report", action="store_true")
     parser.add_argument("--quant_param_report_dir", type=str, default=None)
     return parser.parse_args(argv)
@@ -2038,8 +2041,6 @@ def main(args) -> None:
         export_aimet_artifacts(sim, first_batch, dummy_input, args)
     if not args.skip_onnx_export:
         onnx_path = export_qdq_onnx(sim, first_batch, dummy_input, args)
-        if not args.no_force_direct_matmul_qdq:
-            force_direct_qdq_for_matmul_io_inplace(onnx_path)
         if not args.skip_quant_param_report:
             export_quant_param_report(onnx_path, args)
         maybe_optimize_onnx(onnx_path, args)

@@ -85,6 +85,7 @@ class SSRRunnerInfra:
         quant_checkpoint_path=None,
         encodings_path=None,
         enable_bn_fold=False,
+        force_mm_quant=False,
     ):
         assert config_path is not None, "config is None."
         self.config_path = config_path
@@ -101,6 +102,7 @@ class SSRRunnerInfra:
         self.encodings_path = encodings_path
         self.device = device
         self.enable_bn_fold = enable_bn_fold
+        self.force_mm_quant = force_mm_quant
 
         # 2 - Initialize logger
         logging.basicConfig(format="%(asctime)s - %(name)s - %(levelname)s - %(message)s", level=logging.INFO)
@@ -130,6 +132,7 @@ class SSRRunnerInfra:
             config=self.config,
             config_path=self.config_path,
             enable_bn_fold=self.enable_bn_fold,
+            force_mm_quant=self.force_mm_quant,
         )["model"]
 
     def run_quant(self, data):

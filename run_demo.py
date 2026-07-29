@@ -167,11 +167,37 @@ def parse_args():
     parser.add_argument("--config", help="TTNN model config file", default=None)
 
     # Checkpoints
-    parser.add_argument("--fp32_checkpoint_path", help="Torch checkpoint file", default=None)
-    parser.add_argument("--quant_checkpoint_path", help="Quantized checkpoint file")
-    parser.add_argument("--encodings_path", help="Quantized encodings file")
+    parser.add_argument(
+        "--fp32_checkpoint_path",
+        "--fp32_weights",
+        dest="fp32_checkpoint_path",
+        help="Torch checkpoint file",
+        default=None,
+    )
+    parser.add_argument(
+        "--quant_checkpoint_path",
+        "--quant_weights",
+        dest="quant_checkpoint_path",
+        help="Quantized checkpoint file",
+    )
+    parser.add_argument(
+        "--encodings_path",
+        "--encoding_path",
+        dest="encodings_path",
+        help="Quantized encodings file",
+    )
 
     parser.add_argument("--enable_bn_fold", action="store_true", help="apply AIMET BN fold")
+    parser.add_argument(
+        "--force_mm_quant",
+        action="store_true",
+        help="when rebuilding a torch quant sim from checkpoint plus encodings, force MatMul and Linear quantizers before loading encodings",
+    )
+    parser.add_argument(
+        "--force_direct_qdq_mm",
+        action="store_true",
+        help="accepted for CLI parity with run_eval; run_demo uses the torch quantized-model path, not ONNX Runtime",
+    )
 
     parser.add_argument("--visualize", action="store_true",
                     help="enable realtime visualization")
@@ -206,6 +232,17 @@ def parse_args():
 def main():
     args = parse_args()
 
+    quant_ext = osp.splitext(args.quant_checkpoint_path)[1].lower() if args.quant_checkpoint_path else ""
+    if quant_ext == ".onnx":
+        raise ValueError(
+            "[DEMO] ONNX quant_checkpoint_path is not supported in run_demo; "
+            "this demo path expects a torch checkpoint so SSRRunner can execute a torch module."
+        )
+    if args.force_direct_qdq_mm:
+        print(
+            "[DEMO] --force_direct_qdq_mm is ignored because run_demo uses the torch quantized-model path, not ONNX Runtime."
+        )
+
     cfg, dataset, data_loader = build_eval_loader(args.config)
 
     runner = SSRRunner(
@@ -218,6 +255,7 @@ def main():
         double_cq=args.double_cq,
         dataset=data_loader.dataset,
         enable_bn_fold=args.enable_bn_fold,
+        force_mm_quant=args.force_mm_quant,
     )
 
     outputs = run_inference(

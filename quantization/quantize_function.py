@@ -24,6 +24,7 @@ from aimet_torch.v2.nn import QuantizationMixin
 from aimet_torch.v2.quantsim import QuantizationSimModel
 
 from evaluation.eval_dataset import extract_data, build_eval_loader
+from mrquant.aimet_ssr import force_all_linear_quantizers, force_all_matmul_quantizers
 from ssr.projects.mmdet3d_plugin.SSR.utils.builder import build_model
 
 
@@ -1361,6 +1362,15 @@ def checkpoint_looks_bn_folded(state_dict: Dict[str, torch.Tensor]) -> bool:
     return has_conv_bias and not has_bn_params
 
 
+def maybe_force_mm_quantizers(sim: QuantizationSimModel, enabled: bool) -> None:
+    if not enabled:
+        return
+
+    print("[TORCH] Forcing MatMul and Linear quantizers before loading encodings...")
+    force_all_matmul_quantizers(sim)
+    force_all_linear_quantizers(sim)
+
+
 def rebuild_model_with_encodings(
     quant_weights: str,
     encoding_path: str,
@@ -1373,6 +1383,7 @@ def rebuild_model_with_encodings(
     fuse_conv_bn: bool,
     enable_bn_fold: bool,
     skip_layer_names: Optional[List[str]],
+    force_mm_quant: bool = False,
 ) -> Dict[str, Any]:
     if config is None:
         raise ValueError(
@@ -1430,6 +1441,7 @@ def rebuild_model_with_encodings(
         skip_layer_names=skip_layer_names,
     )
 
+    maybe_force_mm_quantizers(sim, force_mm_quant)
     force_activation_quantizers_for_encoding_import(sim)
     print("has load_encodings:", hasattr(sim, "load_encodings"))
     sim.load_encodings(encoding_path, strict=True, partial=False)
@@ -1482,12 +1494,15 @@ def load_quantized_model(
     default_param_bw: int = 8,
     config_path: Optional[str] = None,
     enable_bn_fold: bool = False,
+    force_mm_quant: bool = False,
 ) -> Dict[str, Any]:
     
     print("Loading quantized model...")
     ext = os.path.splitext(quant_weights)[1].lower()
 
     if ext == ".onnx":
+        if force_mm_quant:
+            print("[ONNX] --force_mm_quant ignored for ONNX Runtime evaluation")
         return build_onnx_session(
             quant_weights=quant_weights,
             provider=provider,
@@ -1495,6 +1510,8 @@ def load_quantized_model(
         )
 
     if encoding_path is None:
+        if force_mm_quant:
+            print("[TORCH] --force_mm_quant ignored when loading an AIMET checkpoint directly")
         return load_aimet_checkpoint(
             quant_weights=quant_weights,
             device=device,
@@ -1512,4 +1529,5 @@ def load_quantized_model(
         fuse_conv_bn=fuse_conv_bn,
         enable_bn_fold=enable_bn_fold,
         skip_layer_names=SKIP_LAYER_NAMES,
+        force_mm_quant=force_mm_quant,
     )

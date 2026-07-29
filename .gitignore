@@ -7,4 +7,3 @@ mrquant/quantized_export_ssr/ssr_amp
 __pycache__/
 *.py[cod]
 *$py.class
-custom_openmmlab/

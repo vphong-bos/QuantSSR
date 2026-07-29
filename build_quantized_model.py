@@ -11,22 +11,26 @@ import warnings
 REPO_ROOT = pathlib.Path(__file__).resolve().parent
 WORKSPACE_ROOT = REPO_ROOT.parent
 
-for extra_path in (
-    WORKSPACE_ROOT / "QDebugger",
-    REPO_ROOT,
-    WORKSPACE_ROOT,
-):
-    extra_path_str = str(extra_path)
-    if extra_path_str not in sys.path:
-        sys.path.insert(0, extra_path_str)
+
+def prepend_sys_path(path) -> None:
+    """Prepend one resolved path, removing aliases already present."""
+    resolved = str(pathlib.Path(path).resolve())
+    sys.path[:] = [entry for entry in sys.path if entry and str(pathlib.Path(entry).resolve()) != resolved]
+    sys.path.insert(0, resolved)
+
 
 py_deps = os.environ.get("PY_DEPS_DIR")
 if py_deps:
-    if py_deps in sys.path:
-        sys.path.remove(py_deps)
-    sys.path.insert(0, py_deps)
+    prepend_sys_path(py_deps)
 
-sys.path.append("")
+# Source paths must precede dependency/site-package paths so the local mrquant
+# package cannot resolve to a stale sibling or installed copy.
+for source_path in (
+    WORKSPACE_ROOT,
+    WORKSPACE_ROOT / "QDebugger",
+    REPO_ROOT,
+):
+    prepend_sys_path(source_path)
 
 import numpy as np
 import torch
@@ -76,7 +80,24 @@ from quantization.quant_techniques import (
     maybe_run_cle,
     maybe_run_seq_mse,
 )
-from mrquant.aimet_ssr import force_all_linear_quantizers, force_all_matmul_quantizers
+from mrquant import aimet_ssr as aimet_ssr_helpers
+
+expected_aimet_ssr = (REPO_ROOT / "mrquant" / "aimet_ssr.py").resolve()
+loaded_aimet_ssr = pathlib.Path(aimet_ssr_helpers.__file__).resolve()
+if loaded_aimet_ssr != expected_aimet_ssr:
+    raise ImportError(
+        "Loaded mrquant.aimet_ssr from the wrong repository: "
+        f"expected={expected_aimet_ssr}, loaded={loaded_aimet_ssr}"
+    )
+
+force_all_linear_quantizers = aimet_ssr_helpers.force_all_linear_quantizers
+force_all_matmul_quantizers = aimet_ssr_helpers.force_all_matmul_quantizers
+force_direct_qdq_for_conv_io_inplace = (
+    aimet_ssr_helpers.force_direct_qdq_for_conv_io_inplace
+)
+force_direct_qdq_for_matmul_io_inplace = (
+    aimet_ssr_helpers.force_direct_qdq_for_matmul_io_inplace
+)
 from ssr.projects.mmdet3d_plugin.SSR.model import load_default_model
 
 from ssr.projects.mmdet3d_plugin.SSR.modules.temporal_self_attention import DummyQuant
@@ -807,6 +828,16 @@ def parse_args(argv=None):
         choices=["auto", "cpu", "runtime"],
         help="device policy for aimet_onnx.export; auto picks between CPU RAM and runtime-device memory",
     )
+    parser.add_argument(
+        "--force_direct_qdq_mm",
+        action="store_true",
+        help="insert direct QDQ around MatMul/Gemm IO in exported ONNX when reusable scales exist",
+    )
+    parser.add_argument(
+        "--force_direct_qdq_conv",
+        action="store_true",
+        help="insert direct QDQ around Conv IO in exported ONNX when reusable scales exist",
+    )
 
     parser.add_argument(
         "--calib_max_samples",
@@ -1050,6 +1081,11 @@ def main(args):
             runtime_device,
             args,
         )
+        onnx_path = osp.join(args.work_dir, "onnx", f"{args.export_prefix}.onnx")
+        if args.force_direct_qdq_mm:
+            force_direct_qdq_for_matmul_io_inplace(onnx_path)
+        if args.force_direct_qdq_conv:
+            force_direct_qdq_for_conv_io_inplace(onnx_path)
 
     rank, _ = get_dist_info()
     if rank == 0:
