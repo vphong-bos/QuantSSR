@@ -1,8 +1,6 @@
-diff --git a/mmcv/cnn/bricks/transformer.py b/mmcv/cnn/bricks/transformer.py
-index f7ba4d9..6f4611d 100644
 --- a/mmcv/cnn/bricks/transformer.py
 +++ b/mmcv/cnn/bricks/transformer.py
-@@ -556,22 +556,14 @@ class FFN(BaseModule):
+@@ -540,22 +540,14 @@
      """Implements feed-forward networks (FFNs) with identity connection.
  
      Args:
@@ -32,24 +30,26 @@ index f7ba4d9..6f4611d 100644
 +        init_cfg (obj:mmcv.ConfigDict): The Config for initialization. Default: None.
      """
  
-     @deprecated_api_warning(
-@@ -591,8 +583,10 @@ class FFN(BaseModule):
-                  init_cfg=None,
-                  **kwargs):
+     @deprecated_api_warning({"dropout": "ffn_drop", "add_residual": "add_identity"}, cls_name="FFN")
+@@ -572,7 +564,10 @@
+         **kwargs,
+     ):
          super().__init__(init_cfg)
+-        assert num_fcs >= 2, "num_fcs should be no less " f"than 2. got {num_fcs}."
 +
-         assert num_fcs >= 2, 'num_fcs should be no less ' \
-             f'than 2. got {num_fcs}.'
++        assert num_fcs >= 2, 'num_fcs should be no less ' \
++            f'than 2. got {num_fcs}.'
 +
          self.embed_dims = embed_dims
          self.feedforward_channels = feedforward_channels
          self.num_fcs = num_fcs
-@@ -604,29 +598,40 @@ class FFN(BaseModule):
+@@ -582,27 +577,42 @@
+         layers = []
+         in_channels = embed_dims
          for _ in range(num_fcs - 1):
-             layers.append(
-                 Sequential(
--                    Linear(in_channels, feedforward_channels), self.activate,
--                    nn.Dropout(ffn_drop)))
+-            layers.append(Sequential(Linear(in_channels, feedforward_channels), self.activate, nn.Dropout(ffn_drop)))
++            layers.append(
++                Sequential(
 +                    Linear(in_channels, feedforward_channels),
 +                    build_activation_layer(copy.deepcopy(act_cfg)),
 +                    nn.Dropout(ffn_drop)
@@ -61,13 +61,14 @@ index f7ba4d9..6f4611d 100644
          layers.append(nn.Dropout(ffn_drop))
 +
          self.layers = Sequential(*layers)
+-        self.dropout_layer = build_dropout(dropout_layer) if dropout_layer else torch.nn.Identity()
 +
-         self.dropout_layer = build_dropout(
-             dropout_layer) if dropout_layer else torch.nn.Identity()
++        self.dropout_layer = build_dropout(
++            dropout_layer) if dropout_layer else torch.nn.Identity()
 +
          self.add_identity = add_identity
  
-     @deprecated_api_warning({'residual': 'identity'}, cls_name='FFN')
+     @deprecated_api_warning({"residual": "identity"}, cls_name="FFN")
      def forward(self, x, identity=None):
 -        """Forward function for `FFN`.
 +        """Forward function for FFN.
@@ -89,12 +90,10 @@ index f7ba4d9..6f4611d 100644
  
  @TRANSFORMER_LAYER.register_module()
  class BaseTransformerLayer(BaseModule):
-diff --git a/mmcv/cnn/resnet.py b/mmcv/cnn/resnet.py
-index fb29e62..290ec3b 100644
 --- a/mmcv/cnn/resnet.py
 +++ b/mmcv/cnn/resnet.py
-@@ -39,12 +39,13 @@ class BasicBlock(nn.Module):
-         assert style in ['pytorch', 'caffe']
+@@ -33,12 +33,13 @@
+         assert style in ["pytorch", "caffe"]
          self.conv1 = conv3x3(inplanes, planes, stride, dilation)
          self.bn1 = nn.BatchNorm2d(planes)
 -        self.relu = nn.ReLU(inplace=True)
@@ -108,7 +107,7 @@ index fb29e62..290ec3b 100644
          assert not with_cp
  
      def forward(self, x: Tensor) -> Tensor:
-@@ -52,7 +53,7 @@ class BasicBlock(nn.Module):
+@@ -46,7 +47,7 @@
  
          out = self.conv1(x)
          out = self.bn1(out)
@@ -117,7 +116,7 @@ index fb29e62..290ec3b 100644
  
          out = self.conv2(out)
          out = self.bn2(out)
-@@ -61,7 +62,7 @@ class BasicBlock(nn.Module):
+@@ -55,7 +56,7 @@
              residual = self.downsample(x)
  
          out += residual
@@ -126,9 +125,9 @@ index fb29e62..290ec3b 100644
  
          return out
  
-@@ -106,7 +107,9 @@ class Bottleneck(nn.Module):
-         self.conv3 = nn.Conv2d(
-             planes, planes * self.expansion, kernel_size=1, bias=False)
+@@ -95,7 +96,9 @@
+         self.bn2 = nn.BatchNorm2d(planes)
+         self.conv3 = nn.Conv2d(planes, planes * self.expansion, kernel_size=1, bias=False)
          self.bn3 = nn.BatchNorm2d(planes * self.expansion)
 -        self.relu = nn.ReLU(inplace=True)
 +        self.relu1 = nn.ReLU(inplace=True)
@@ -137,7 +136,7 @@ index fb29e62..290ec3b 100644
          self.downsample = downsample
          self.stride = stride
          self.dilation = dilation
-@@ -119,11 +122,11 @@ class Bottleneck(nn.Module):
+@@ -107,11 +110,11 @@
  
              out = self.conv1(x)
              out = self.bn1(out)
@@ -151,7 +150,7 @@ index fb29e62..290ec3b 100644
  
              out = self.conv3(out)
              out = self.bn3(out)
-@@ -140,7 +143,7 @@ class Bottleneck(nn.Module):
+@@ -128,7 +131,7 @@
          else:
              out = _inner_forward(x)
  
@@ -160,19 +159,17 @@ index fb29e62..290ec3b 100644
  
          return out
  
-diff --git a/mmcv/ops/multi_scale_deform_attn.py b/mmcv/ops/multi_scale_deform_attn.py
-index 8073ebb..5d928a0 100644
 --- a/mmcv/ops/multi_scale_deform_attn.py
 +++ b/mmcv/ops/multi_scale_deform_attn.py
-@@ -19,7 +19,6 @@ from ..utils import ext_loader
- ext_module = ext_loader.load_ext(
-     '_ext', ['ms_deform_attn_backward', 'ms_deform_attn_forward'])
+@@ -18,7 +18,6 @@
+ 
+ ext_module = ext_loader.load_ext("_ext", ["ms_deform_attn_backward", "ms_deform_attn_forward"])
  
 -
  class MultiScaleDeformableAttnFunction(Function):
- 
      @staticmethod
-@@ -62,6 +61,10 @@ class MultiScaleDeformableAttnFunction(Function):
+     def forward(
+@@ -64,6 +63,10 @@
          sampling_locations = sampling_locations.type_as(value)
          attention_weights = attention_weights.type_as(value)
  
@@ -183,10 +180,13 @@ index 8073ebb..5d928a0 100644
          output = ext_module.ms_deform_attn_forward(
              value,
              value_spatial_shapes,
-@@ -105,67 +108,207 @@ class MultiScaleDeformableAttnFunction(Function):
+@@ -106,66 +109,209 @@
+             im2col_step=ctx.im2col_step,
+         )
  
-         return grad_value, None, None, \
-             grad_sampling_loc, grad_attn_weight, None
+-        return grad_value, None, None, grad_sampling_loc, grad_attn_weight, None
++        return grad_value, None, None, \
++            grad_sampling_loc, grad_attn_weight, None
 +    
 +def grid_sample_bilinear_with_quant_weights(
 +    value_l_: torch.Tensor,
@@ -200,7 +200,7 @@ index 8073ebb..5d928a0 100644
 +
 +    sampling_grid_l_:
 +        (B, Q, P, 2), normalized grid in [-1, 1]
-+
+ 
 +    returns:
 +        (B, C, Q, P)
 +    """
@@ -253,7 +253,7 @@ index 8073ebb..5d928a0 100644
 +
 +        ix_safe = ix.clamp(0, W - 1)
 +        iy_safe = iy.clamp(0, H - 1)
- 
++
 +        batch_idx = torch.arange(B, device=value_l_.device).view(B, 1, 1)
 +
 +        # Result shape from advanced indexing:
@@ -283,11 +283,14 @@ index 8073ebb..5d928a0 100644
 +    return output
  
  def multi_scale_deformable_attn_pytorch(
--        value: torch.Tensor, value_spatial_shapes: torch.Tensor,
+-    value: torch.Tensor,
+-    value_spatial_shapes: torch.Tensor,
+-    sampling_locations: torch.Tensor,
+-    attention_weights: torch.Tensor,
+-) -> torch.Tensor:
 +        value: torch.Tensor,
 +        value_spatial_shapes: torch.Tensor,
-         sampling_locations: torch.Tensor,
--        attention_weights: torch.Tensor) -> torch.Tensor:
++        sampling_locations: torch.Tensor,
 +        attention_weights: torch.Tensor,
 +        bilinear_weight_fake_quant: torch.nn.Module) -> torch.Tensor:
      """CPU version of multi-scale deformable attention.
@@ -321,11 +324,8 @@ index 8073ebb..5d928a0 100644
  
 +
      bs, _, num_heads, embed_dims = value.shape
--    _, num_queries, num_heads, num_levels, num_points, _ =\
--        sampling_locations.shape
--    value_list = value.split([H_ * W_ for H_, W_ in value_spatial_shapes],
--                             dim=1)
-+    _, num_queries, num_heads, num_levels, num_points, _ = sampling_locations.shape
+     _, num_queries, num_heads, num_levels, num_points, _ = sampling_locations.shape
+-    value_list = value.split([H_ * W_ for H_, W_ in value_spatial_shapes], dim=1)
 +
 +    value_list = value.split(
 +        [H_ * W_ for H_, W_ in value_spatial_shapes],
@@ -343,8 +343,7 @@ index 8073ebb..5d928a0 100644
          # bs, H_*W_, num_heads*embed_dims ->
          # bs, num_heads*embed_dims, H_*W_ ->
          # bs*num_heads, embed_dims, H_, W_
--        value_l_ = value_list[level].flatten(2).transpose(1, 2).reshape(
--            bs * num_heads, embed_dims, H_, W_)
+-        value_l_ = value_list[level].flatten(2).transpose(1, 2).reshape(bs * num_heads, embed_dims, H_, W_)
 +        value_l_ = value_list[level].flatten(2).transpose(1, 2).contiguous().reshape(
 +            bs * num_heads,
 +            embed_dims,
@@ -373,10 +372,10 @@ index 8073ebb..5d928a0 100644
          # bs, num_queries, num_heads, num_points, 2 ->
          # bs, num_heads, num_queries, num_points, 2 ->
          # bs*num_heads, num_queries, num_points, 2
--        sampling_grid_l_ = sampling_grids[:, :, :,
--                                          level].transpose(1, 2).flatten(0, 1)
+-        sampling_grid_l_ = sampling_grids[:, :, :, level].transpose(1, 2).flatten(0, 1)
 -        # bs*num_heads, embed_dims, num_queries, num_points
 -        sampling_value_l_ = F.grid_sample(
+-            value_l_, sampling_grid_l_, mode="bilinear", padding_mode="zeros", align_corners=False
 +        sampling_grid_l_ = (
 +            sampling_grids[:, :, :, level]
 +            .transpose(1, 2)
@@ -385,14 +384,11 @@ index 8073ebb..5d928a0 100644
 +        )
 +
 +        sampling_value_l_ = grid_sample_bilinear_with_quant_weights(
-             value_l_,
-             sampling_grid_l_,
--            mode='bilinear',
--            padding_mode='zeros',
--            align_corners=False)
++            value_l_,
++            sampling_grid_l_,
 +            bilinear_weight_fake_quant=bilinear_weight_fake_quant,
 +            align_corners=False,
-+        )
+         )
 +
          sampling_value_list.append(sampling_value_l_)
 +
@@ -400,32 +396,32 @@ index 8073ebb..5d928a0 100644
      # (bs, num_heads, num_queries, num_levels, num_points) ->
 -    # (bs, num_heads, 1, num_queries, num_levels*num_points)
 -    attention_weights = attention_weights.transpose(1, 2).reshape(
--        bs * num_heads, 1, num_queries, num_levels * num_points)
--    output = (torch.stack(sampling_value_list, dim=-2).flatten(-2) *
--              attention_weights).sum(-1).view(bs, num_heads * embed_dims,
--                                              num_queries)
+-        bs * num_heads, 1, num_queries, num_levels * num_points
 +    # (bs*num_heads, 1, num_queries, num_levels*num_points)
 +    attention_weights = attention_weights.transpose(1, 2).contiguous().reshape(
 +        bs * num_heads,
 +        1,
 +        num_queries,
 +        num_levels * num_points,
-+    )
+     )
 +
-+    output = (
+     output = (
+-        (torch.stack(sampling_value_list, dim=-2).flatten(-2) * attention_weights)
+-        .sum(-1)
+-        .view(bs, num_heads * embed_dims, num_queries)
 +        torch.stack(sampling_value_list, dim=-2).flatten(-2)
 +        * attention_weights
 +    ).sum(-1).view(
 +        bs,
 +        num_heads * embed_dims,
 +        num_queries,
-+    )
+     )
 +
      return output.transpose(1, 2).contiguous()
  
  
-@@ -243,6 +386,12 @@ class MultiScaleDeformableAttention(BaseModule):
-                                            num_heads * num_levels * num_points)
+@@ -241,6 +387,12 @@
+         self.attention_weights = nn.Linear(embed_dims, num_heads * num_levels * num_points)
          self.value_proj = nn.Linear(embed_dims, embed_dims)
          self.output_proj = nn.Linear(embed_dims, embed_dims)
 +        try:
@@ -437,18 +433,20 @@ index 8073ebb..5d928a0 100644
          self.init_weights()
  
      def init_weights(self) -> None:
-@@ -360,14 +509,27 @@ class MultiScaleDeformableAttention(BaseModule):
+@@ -355,14 +507,29 @@
+             )
+         else:
              raise ValueError(
-                 f'Last dim of reference_points must be'
-                 f' 2 or 4, but get {reference_points.shape[-1]} instead.')
--        if ((IS_CUDA_AVAILABLE and value.is_cuda)
--                or (IS_MLU_AVAILABLE and value.is_mlu)):
+-                f"Last dim of reference_points must be" f" 2 or 4, but get {reference_points.shape[-1]} instead."
+-            )
+-        if (IS_CUDA_AVAILABLE and value.is_cuda) or (IS_MLU_AVAILABLE and value.is_mlu):
 -            output = MultiScaleDeformableAttnFunction.apply(
--                value, spatial_shapes, level_start_index, sampling_locations,
--                attention_weights, self.im2col_step)
+-                value, spatial_shapes, level_start_index, sampling_locations, attention_weights, self.im2col_step
+-            )
 -        else:
--            output = multi_scale_deformable_attn_pytorch(
--                value, spatial_shapes, sampling_locations, attention_weights)
+-            output = multi_scale_deformable_attn_pytorch(value, spatial_shapes, sampling_locations, attention_weights)
++                f'Last dim of reference_points must be'
++                f' 2 or 4, but get {reference_points.shape[-1]} instead.')
 +        # if ((IS_CUDA_AVAILABLE and value.is_cuda)
 +        #         or (IS_MLU_AVAILABLE and value.is_mlu)):
 +        #     output = MultiScaleDeformableAttnFunction.apply(
@@ -473,7 +471,6 @@ index 8073ebb..5d928a0 100644
  
          output = self.output_proj(output)
  
-         return output
 diff --git a/mmdet3d/__init__.py b/mmdet3d/__init__.py
 --- a/mmdet3d/__init__.py
 +++ b/mmdet3d/__init__.py
