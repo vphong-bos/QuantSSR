@@ -215,6 +215,138 @@ def force_all_linear_quantizers(sim):
     print(f"Forced activation quantizers for {count} Linear modules.")
 
 
+WAYPOINT_DECODER_FFN_PREFIX = "pts_bbox_head.way_decoder.layers.0.ffns.0"
+
+
+def force_waypoint_decoder_ffn_quantizers(sim):
+    """Force QDQ for the first weight-bearing module in the waypoint FFN.
+
+    AIMET exports this projection as an initialized MatMul followed by an
+    initialized Add. The ONNX node path differs from AIMET's module hierarchy,
+    so identify the module by its stable waypoint-FFN parent and weight
+    quantizer instead of matching the exported node name.
+    """
+    candidates = []
+    for name, module in sim.model.named_modules():
+        if WAYPOINT_DECODER_FFN_PREFIX not in name:
+            continue
+
+        param_quantizers = getattr(module, "param_quantizers", None)
+        if param_quantizers is None or "weight" not in param_quantizers:
+            continue
+        if not hasattr(module, "input_quantizers") or not hasattr(
+            module, "output_quantizers"
+        ):
+            continue
+        candidates.append((name, module))
+
+    if not candidates:
+        raise RuntimeError(
+            "Could not find a quantized, weight-bearing module below "
+            f"{WAYPOINT_DECODER_FFN_PREFIX}."
+        )
+
+    # named_modules() preserves module order, so this is the FFN's first Linear.
+    name, module = candidates[0]
+    template = find_activation_quantizer_template(sim)
+
+    while len(module.input_quantizers) < 1:
+        module.input_quantizers.append(None)
+    if module.input_quantizers[0] is None:
+        module.input_quantizers[0] = copy.deepcopy(template)
+    if hasattr(module.input_quantizers[0], "enabled"):
+        module.input_quantizers[0].enabled = True
+
+    if len(module.output_quantizers) == 0:
+        module.output_quantizers = nn.ModuleList([None])
+    if module.output_quantizers[0] is None:
+        module.output_quantizers[0] = copy.deepcopy(template)
+    if hasattr(module.output_quantizers[0], "enabled"):
+        module.output_quantizers[0].enabled = True
+
+    for quantizer in module.param_quantizers.values():
+        if quantizer is not None and hasattr(quantizer, "enabled"):
+            quantizer.enabled = True
+
+    print(f"[OK] Forced waypoint FFN MatMul/Add quantizers: {name}")
+    return name
+
+
+ENCODER_FFN_PREFIX = "pts_bbox_head.transformer.encoder.layers.0.ffns.0.layers"
+EGO_FUT_DECODER_LINEAR_SUFFIXES = (
+    "ego_fut_decoder.0",
+    "ego_fut_decoder.2",
+    "ego_fut_decoder.4",
+)
+
+
+def force_encoder_and_ego_decoder_quantizers(sim):
+    """Force QDQ for requested initialized Linear MatMul/Add exports."""
+    template = find_activation_quantizer_template(sim)
+    targets = [
+        (
+            "encoder FFN",
+            lambda name: ENCODER_FFN_PREFIX in name,
+            None,
+        ),
+        *[
+            (
+                f"ego future decoder Linear {suffix}",
+                lambda name, suffix=suffix: name == suffix or name.endswith(
+                    f".{suffix}"
+                ),
+                1,
+            )
+            for suffix in EGO_FUT_DECODER_LINEAR_SUFFIXES
+        ],
+    ]
+    forced = []
+
+    for label, matches_target, limit in targets:
+        matches = []
+        for name, module in sim.model.named_modules():
+            if not matches_target(name):
+                continue
+
+            param_quantizers = getattr(module, "param_quantizers", None)
+            if param_quantizers is None or "weight" not in param_quantizers:
+                continue
+            if not hasattr(module, "input_quantizers") or not hasattr(
+                module, "output_quantizers"
+            ):
+                continue
+            matches.append((name, module))
+
+        if not matches:
+            raise RuntimeError(
+                f"Could not find a quantized, weight-bearing module for {label}."
+            )
+
+        for name, module in matches[:limit]:
+            while len(module.input_quantizers) < 1:
+                module.input_quantizers.append(None)
+            if module.input_quantizers[0] is None:
+                module.input_quantizers[0] = copy.deepcopy(template)
+            if hasattr(module.input_quantizers[0], "enabled"):
+                module.input_quantizers[0].enabled = True
+
+            if len(module.output_quantizers) == 0:
+                module.output_quantizers = nn.ModuleList([None])
+            if module.output_quantizers[0] is None:
+                module.output_quantizers[0] = copy.deepcopy(template)
+            if hasattr(module.output_quantizers[0], "enabled"):
+                module.output_quantizers[0].enabled = True
+
+            for quantizer in module.param_quantizers.values():
+                if quantizer is not None and hasattr(quantizer, "enabled"):
+                    quantizer.enabled = True
+
+            print(f"[OK] Forced {label} MatMul/Add quantizers: {name}")
+            forced.append(name)
+
+    return forced
+
+
 # -----------------------------------------------------------------------------
 # AIMET custom module registration
 # -----------------------------------------------------------------------------
@@ -1747,6 +1879,9 @@ def force_direct_qdq_for_op_io_model(
     model: onnx.ModelProto,
     target_op_types: Set[str],
     label: str,
+    target_node_names: Optional[Set[str]] = None,
+    process_inputs: bool = True,
+    process_outputs: bool = True,
 ) -> Tuple[int, int, int, int]:
     """Insert explicit QDQ at every target-op input and output when qparams can be reused."""
     producer, consumers = build_producer_consumer_maps(model)
@@ -1758,7 +1893,9 @@ def force_direct_qdq_for_op_io_model(
     label_tag = label.upper()
 
     for node_idx, node in enumerate(model.graph.node):
-        if node.op_type not in target_op_types:
+        if node.op_type not in target_op_types or (
+            target_node_names is not None and node.name not in target_node_names
+        ):
             new_nodes.append(node)
             continue
 
@@ -1767,79 +1904,81 @@ def force_direct_qdq_for_op_io_model(
         suffix_nodes = []
         node_label = node.name or f"{label}_{node_idx}"
 
-        for input_idx, input_tensor in enumerate(list(new_node.input)):
-            if _is_direct_dq_input(input_tensor, producer):
-                continue
+        if process_inputs:
+            for input_idx, input_tensor in enumerate(list(new_node.input)):
+                if _is_direct_dq_input(input_tensor, producer):
+                    continue
 
-            qparams = _find_upstream_dq_for_direct_input(input_tensor, producer)
-            if qparams is None:
-                print(
-                    f"[{label_tag} DIRECT QDQ][SKIP INPUT] {node_label} input {input_idx}: "
-                    f"no upstream DequantizeLinear through safe transparent ops for tensor={input_tensor}"
+                qparams = _find_upstream_dq_for_direct_input(input_tensor, producer)
+                if qparams is None:
+                    print(
+                        f"[{label_tag} DIRECT QDQ][SKIP INPUT] {node_label} input {input_idx}: "
+                        f"no upstream DequantizeLinear through safe transparent ops for tensor={input_tensor}"
+                    )
+                    skipped_inputs += 1
+                    continue
+
+                if qparams["unsafe_axis"]:
+                    print(
+                        f"[{label_tag} DIRECT QDQ][SKIP INPUT] {node_label} input {input_idx}: "
+                        f"per-channel axis is unsafe after transparent path; "
+                        f"reason={qparams['axis_reason']}, tensor={input_tensor}, "
+                        f"walked={qparams['walked_ops']}"
+                    )
+                    skipped_inputs += 1
+                    continue
+
+                base_name = f"{node_label}_input{input_idx}_direct_qdq"
+                q_node, dq_node, dq_out = _make_direct_qdq_pair(
+                    base_name=base_name,
+                    input_tensor=input_tensor,
+                    scale_name=qparams["scale"],
+                    zero_point_name=qparams["zero_point"],
+                    axis=qparams["axis"],
                 )
-                skipped_inputs += 1
-                continue
-
-            if qparams["unsafe_axis"]:
+                prefix_nodes.extend([q_node, dq_node])
+                new_node.input[input_idx] = dq_out
+                inserted_inputs += 1
                 print(
-                    f"[{label_tag} DIRECT QDQ][SKIP INPUT] {node_label} input {input_idx}: "
-                    f"per-channel axis is unsafe after transparent path; "
-                    f"reason={qparams['axis_reason']}, tensor={input_tensor}, "
-                    f"walked={qparams['walked_ops']}"
+                    f"[{label_tag} DIRECT QDQ][INSERT INPUT] {node_label} input {input_idx}: "
+                    f"{input_tensor} -> QDQ -> {dq_out}, "
+                    f"scale={qparams['scale']}, zp={qparams['zero_point']}, "
+                    f"axis={qparams['axis']}, walked={qparams['walked_ops']}"
                 )
-                skipped_inputs += 1
-                continue
 
-            base_name = f"{node_label}_input{input_idx}_direct_qdq"
-            q_node, dq_node, dq_out = _make_direct_qdq_pair(
-                base_name=base_name,
-                input_tensor=input_tensor,
-                scale_name=qparams["scale"],
-                zero_point_name=qparams["zero_point"],
-                axis=qparams["axis"],
-            )
-            prefix_nodes.extend([q_node, dq_node])
-            new_node.input[input_idx] = dq_out
-            inserted_inputs += 1
-            print(
-                f"[{label_tag} DIRECT QDQ][INSERT INPUT] {node_label} input {input_idx}: "
-                f"{input_tensor} -> QDQ -> {dq_out}, "
-                f"scale={qparams['scale']}, zp={qparams['zero_point']}, "
-                f"axis={qparams['axis']}, walked={qparams['walked_ops']}"
-            )
+        if process_outputs:
+            for output_idx, output_tensor in enumerate(list(new_node.output)):
+                if _has_direct_q_output(output_tensor, consumers):
+                    continue
 
-        for output_idx, output_tensor in enumerate(list(new_node.output)):
-            if _has_direct_q_output(output_tensor, consumers):
-                continue
+                qparams = _find_downstream_q_for_direct_output(output_tensor, consumers)
+                if qparams is None:
+                    print(
+                        f"[{label_tag} DIRECT QDQ][SKIP OUTPUT] {node_label} output {output_idx}: "
+                        f"no downstream QuantizeLinear through safe transparent ops for tensor={output_tensor}"
+                    )
+                    skipped_outputs += 1
+                    continue
 
-            qparams = _find_downstream_q_for_direct_output(output_tensor, consumers)
-            if qparams is None:
+                pre_qdq_tensor = f"{output_tensor}_pre_direct_qdq"
+                new_node.output[output_idx] = pre_qdq_tensor
+                base_name = f"{node_label}_output{output_idx}_direct_qdq"
+                q_node, dq_node, _ = _make_direct_qdq_pair(
+                    base_name=base_name,
+                    input_tensor=pre_qdq_tensor,
+                    scale_name=qparams["scale"],
+                    zero_point_name=qparams["zero_point"],
+                    axis=qparams["axis"],
+                    dq_output_name=output_tensor,
+                )
+                suffix_nodes.extend([q_node, dq_node])
+                inserted_outputs += 1
                 print(
-                    f"[{label_tag} DIRECT QDQ][SKIP OUTPUT] {node_label} output {output_idx}: "
-                    f"no downstream QuantizeLinear through safe transparent ops for tensor={output_tensor}"
+                    f"[{label_tag} DIRECT QDQ][INSERT OUTPUT] {node_label} output {output_idx}: "
+                    f"{pre_qdq_tensor} -> QDQ -> {output_tensor}, "
+                    f"scale={qparams['scale']}, zp={qparams['zero_point']}, "
+                    f"axis={qparams['axis']}, walked={qparams['walked_ops']}"
                 )
-                skipped_outputs += 1
-                continue
-
-            pre_qdq_tensor = f"{output_tensor}_pre_direct_qdq"
-            new_node.output[output_idx] = pre_qdq_tensor
-            base_name = f"{node_label}_output{output_idx}_direct_qdq"
-            q_node, dq_node, _ = _make_direct_qdq_pair(
-                base_name=base_name,
-                input_tensor=pre_qdq_tensor,
-                scale_name=qparams["scale"],
-                zero_point_name=qparams["zero_point"],
-                axis=qparams["axis"],
-                dq_output_name=output_tensor,
-            )
-            suffix_nodes.extend([q_node, dq_node])
-            inserted_outputs += 1
-            print(
-                f"[{label_tag} DIRECT QDQ][INSERT OUTPUT] {node_label} output {output_idx}: "
-                f"{pre_qdq_tensor} -> QDQ -> {output_tensor}, "
-                f"scale={qparams['scale']}, zp={qparams['zero_point']}, "
-                f"axis={qparams['axis']}, walked={qparams['walked_ops']}"
-            )
 
         new_nodes.extend(prefix_nodes)
         new_nodes.append(new_node)
@@ -1852,6 +1991,519 @@ def force_direct_qdq_for_op_io_model(
 
 def force_direct_qdq_for_matmul_io_model(model: onnx.ModelProto) -> Tuple[int, int, int, int]:
     return force_direct_qdq_for_op_io_model(model, {"MatMul", "Gemm"}, "MatMul")
+
+
+def force_direct_qdq_outputs_from_input_qparams(
+    model: onnx.ModelProto,
+    target_node_names: Set[str],
+    label: str,
+) -> Tuple[int, int]:
+    """Add output QDQ when AIMET did not serialize a downstream output encoding.
+
+    This is intentionally limited to known decomposed Linear nodes. The dynamic
+    input encoding is already calibrated and provides a valid activation QDQ
+    boundary when AIMET leaves the node output floating.
+    """
+    producer, consumers = build_producer_consumer_maps(model)
+    new_nodes = []
+    inserted_outputs = 0
+    skipped_outputs = 0
+    label_tag = label.upper()
+
+    for node_idx, node in enumerate(model.graph.node):
+        if node.name not in target_node_names:
+            new_nodes.append(node)
+            continue
+
+        new_node = copy.deepcopy(node)
+        suffix_nodes = []
+        node_label = node.name or f"{label}_{node_idx}"
+        fallback_qparams = None
+        input_producers = [producer.get(input_tensor) for input_tensor in new_node.input]
+
+        # A fused Linear bias Add must inherit activation scale from the preceding
+        # MatMul, not the newly quantized bias constant on the other Add input.
+        for input_producer in input_producers:
+            if input_producer is None or input_producer.op_type != "MatMul":
+                continue
+            for matmul_input in input_producer.input:
+                qparams = _find_upstream_dq_for_direct_input(matmul_input, producer)
+                if qparams is not None and not qparams["unsafe_axis"]:
+                    fallback_qparams = qparams
+                    break
+            if fallback_qparams is not None:
+                break
+
+        if fallback_qparams is None:
+            for input_tensor in new_node.input:
+                qparams = _find_upstream_dq_for_direct_input(input_tensor, producer)
+                if qparams is not None and not qparams["unsafe_axis"]:
+                    fallback_qparams = qparams
+                    break
+
+        for output_idx, output_tensor in enumerate(list(new_node.output)):
+            if _has_direct_q_output(output_tensor, consumers):
+                continue
+            if fallback_qparams is None:
+                print(
+                    f"[{label_tag} DIRECT QDQ][SKIP FALLBACK OUTPUT] "
+                    f"{node_label} output {output_idx}: no calibrated dynamic input "
+                    "encoding is available"
+                )
+                skipped_outputs += 1
+                continue
+
+            pre_qdq_tensor = f"{output_tensor}_pre_input_scale_qdq"
+            new_node.output[output_idx] = pre_qdq_tensor
+            q_node, dq_node, _ = _make_direct_qdq_pair(
+                base_name=f"{node_label}_output{output_idx}_input_scale_qdq",
+                input_tensor=pre_qdq_tensor,
+                scale_name=fallback_qparams["scale"],
+                zero_point_name=fallback_qparams["zero_point"],
+                axis=fallback_qparams["axis"],
+                dq_output_name=output_tensor,
+            )
+            suffix_nodes.extend([q_node, dq_node])
+            inserted_outputs += 1
+            print(
+                f"[{label_tag} DIRECT QDQ][INSERT FALLBACK OUTPUT] "
+                f"{node_label} output {output_idx}: reused calibrated input scale="
+                f"{fallback_qparams['scale']}, zp={fallback_qparams['zero_point']}"
+            )
+
+        new_nodes.append(new_node)
+        new_nodes.extend(suffix_nodes)
+
+    del model.graph.node[:]
+    model.graph.node.extend(new_nodes)
+    return inserted_outputs, skipped_outputs
+
+
+def force_constant_dequantizers_for_fused_linear_blocks(
+    model: onnx.ModelProto,
+    matmul_node_names: Set[str],
+    add_node_names: Set[str],
+    label: str,
+) -> Tuple[int, int]:
+    """Use pre-quantized INT8 initializers followed by DequantizeLinear.
+
+    This matches normal AIMET Linear export: activation input is already DQ,
+    while weight and bias are quantized constants consumed directly by DQ nodes.
+    No runtime QuantizeLinear is inserted on constant inputs.
+    """
+    initializers = {initializer.name: initializer for initializer in model.graph.initializer}
+    new_nodes = []
+    inserted = 0
+    skipped = 0
+    label_tag = label.upper()
+
+    def add_quantized_constant(base_name: str, values: np.ndarray) -> Tuple[str, str, str]:
+        max_abs = float(np.max(np.abs(values))) if values.size else 0.0
+        scale_value = max(max_abs / 127.0, np.finfo(np.float32).tiny)
+        quantized_values = np.clip(
+            np.rint(values / scale_value), -127, 127
+        ).astype(np.int8)
+        quantized_name = f"{base_name}_q"
+        scale_name = f"{base_name}_scale"
+        zero_point_name = f"{base_name}_zero_point"
+        model.graph.initializer.extend(
+            [
+                numpy_helper.from_array(quantized_values, quantized_name),
+                numpy_helper.from_array(np.asarray(scale_value, dtype=np.float32), scale_name),
+                numpy_helper.from_array(np.asarray(0, dtype=np.int8), zero_point_name),
+            ]
+        )
+        return quantized_name, scale_name, zero_point_name
+
+    for node_idx, node in enumerate(model.graph.node):
+        is_matmul = node.name in matmul_node_names and node.op_type == "MatMul"
+        is_add = node.name in add_node_names and node.op_type == "Add"
+        if not is_matmul and not is_add:
+            new_nodes.append(node)
+            continue
+
+        new_node = copy.deepcopy(node)
+        prefix_nodes = []
+        target_indices = [1] if is_matmul else [
+            index for index, tensor_name in enumerate(new_node.input)
+            if tensor_name in initializers
+        ]
+        for input_idx in target_indices:
+            tensor_name = new_node.input[input_idx]
+            initializer = initializers.get(tensor_name)
+            if initializer is None:
+                print(
+                    f"[{label_tag} CONSTANT DQ][SKIP] {node.name} input {input_idx}: "
+                    f"expected initializer, got {tensor_name}"
+                )
+                skipped += 1
+                continue
+
+            base_name = f"{node.name}_input{input_idx}_constant"
+            quantized_name, scale_name, zero_point_name = add_quantized_constant(
+                base_name,
+                numpy_helper.to_array(initializer),
+            )
+            dq_output = f"{base_name}_dq_out"
+            dq_node = helper.make_node(
+                "DequantizeLinear",
+                inputs=[quantized_name, scale_name, zero_point_name],
+                outputs=[dq_output],
+                name=f"{base_name}_DequantizeLinear",
+            )
+            prefix_nodes.append(dq_node)
+            new_node.input[input_idx] = dq_output
+            inserted += 1
+            constant_kind = "weight" if is_matmul else "bias"
+            print(
+                f"[{label_tag} CONSTANT DQ][INSERT] {node.name} {constant_kind}: "
+                f"{quantized_name} -> DequantizeLinear -> {dq_output}"
+            )
+
+        new_nodes.extend(prefix_nodes)
+        new_nodes.append(new_node)
+
+    del model.graph.node[:]
+    model.graph.node.extend(new_nodes)
+    return inserted, skipped
+
+
+def force_constant_dequantizers_for_all_ffn_and_ego_blocks(
+    model: onnx.ModelProto,
+) -> Tuple[int, int]:
+    """Quantize constant weights/biases for every FFN and requested ego Linear."""
+    ego_prefixes = tuple(
+        f"/pts_bbox_head/ego_fut_decoder/ego_fut_decoder.{index}/"
+        for index in (0, 2, 4)
+    )
+    matmul_nodes = {
+        node.name
+        for node in model.graph.node
+        if node.op_type == "MatMul"
+        and ("/ffns." in node.name or node.name.startswith(ego_prefixes))
+    }
+    add_nodes = {
+        node.name
+        for node in model.graph.node
+        if node.op_type == "Add"
+        and ("/ffns." in node.name or node.name.startswith(ego_prefixes))
+    }
+    if not matmul_nodes or not add_nodes:
+        raise RuntimeError("Could not find FFN/ego MatMul and Add nodes for constant DQ.")
+    return force_constant_dequantizers_for_fused_linear_blocks(
+        model,
+        matmul_nodes,
+        add_nodes,
+        "FFN and Ego Linear",
+    )
+
+
+ENCODER_FFN_DIRECT_QDQ_MATMUL_NODES = {
+    "/pts_bbox_head/encoder/layers.0/ffns.0/layers/layers.0/layers.0.0/MatMul",
+    "/pts_bbox_head/encoder/layers.0/ffns.0/layers/layers.1/MatMul",
+}
+ENCODER_FFN_DIRECT_QDQ_ADD_NODES = {
+    "/pts_bbox_head/encoder/layers.0/ffns.0/layers/layers.1/Add",
+}
+
+
+def force_direct_qdq_for_encoder_ffn_matmul_io_model(
+    model: onnx.ModelProto,
+) -> Tuple[int, int, int, int]:
+    """Force direct QDQ around encoder FFN MatMul and its bias Add."""
+    expected_nodes = (
+        ENCODER_FFN_DIRECT_QDQ_MATMUL_NODES | ENCODER_FFN_DIRECT_QDQ_ADD_NODES
+    )
+    available_names = {node.name for node in model.graph.node}
+    missing_nodes = expected_nodes - available_names
+    if missing_nodes:
+        raise RuntimeError(
+            "Expected encoder FFN MatMul/Add nodes were not found in exported ONNX: "
+            f"{sorted(missing_nodes)}"
+        )
+
+    # Keep the decomposed Linear fused through its bias Add; only its final Add
+    # output receives the forced QDQ boundary below.
+    matmul_counts = force_direct_qdq_for_op_io_model(
+        model,
+        {"MatMul"},
+        "Encoder FFN MatMul",
+        target_node_names=ENCODER_FFN_DIRECT_QDQ_MATMUL_NODES,
+        process_inputs=False,
+        process_outputs=False,
+    )
+    add_counts = force_direct_qdq_for_op_io_model(
+        model,
+        {"Add"},
+        "Encoder FFN Add",
+        target_node_names=ENCODER_FFN_DIRECT_QDQ_ADD_NODES,
+        process_inputs=False,
+        process_outputs=False,
+    )
+    # Keep layers.1 as a fused Linear boundary: MatMul -> Add -> QDQ.
+    fallback_inserted, fallback_skipped = force_direct_qdq_outputs_from_input_qparams(
+        model,
+        ENCODER_FFN_DIRECT_QDQ_ADD_NODES,
+        "Encoder FFN Add",
+    )
+    inserted_inputs = matmul_counts[0] + add_counts[0]
+    skipped_inputs = matmul_counts[1] + add_counts[1]
+    inserted_outputs = matmul_counts[2] + add_counts[2] + fallback_inserted
+    skipped_outputs = matmul_counts[3] + add_counts[3] + fallback_skipped
+    return inserted_inputs, skipped_inputs, inserted_outputs, skipped_outputs
+
+
+EGO_FUT_DECODER_4_DIRECT_QDQ_MATMUL_NODES = {
+    "/pts_bbox_head/ego_fut_decoder/ego_fut_decoder.4/MatMul",
+}
+EGO_FUT_DECODER_4_DIRECT_QDQ_ADD_NODES = {
+    "/pts_bbox_head/ego_fut_decoder/ego_fut_decoder.4/Add",
+}
+
+
+def force_direct_qdq_for_ego_fut_decoder_4_add_model(
+    model: onnx.ModelProto,
+) -> Tuple[int, int, int, int]:
+    """Keep ego_fut_decoder.4 fused through Add and quantize its final output."""
+    available_names = {node.name for node in model.graph.node}
+    expected_nodes = (
+        EGO_FUT_DECODER_4_DIRECT_QDQ_MATMUL_NODES
+        | EGO_FUT_DECODER_4_DIRECT_QDQ_ADD_NODES
+    )
+    missing_nodes = expected_nodes - available_names
+    if missing_nodes:
+        raise RuntimeError(
+            "Expected ego future decoder.4 Add node was not found in exported ONNX: "
+            f"{sorted(missing_nodes)}"
+        )
+
+    inserted_outputs, skipped_outputs = force_direct_qdq_outputs_from_input_qparams(
+        model,
+        EGO_FUT_DECODER_4_DIRECT_QDQ_ADD_NODES,
+        "Ego Future Decoder.4 Add",
+    )
+    return 0, 0, inserted_outputs, skipped_outputs
+
+
+# These are the only structural operators whose missing QDQ boundaries need
+# repair after AIMET export. Keep direct MatMul/Conv forcing scoped to its flags.
+PROPAGATED_QDQ_TARGET_OPS = {"Reshape", "ScatterND"}
+
+
+def _is_constant_or_dequantized_constant(
+    tensor_name: str,
+    producer: Dict[str, Any],
+    initializer_names: Set[str],
+) -> bool:
+    """Return whether a tensor is a constant, including a constant DQ path."""
+    if tensor_name in initializer_names:
+        return True
+
+    source = producer.get(tensor_name)
+    if source is None:
+        return False
+    if source.op_type == "Constant":
+        return True
+    if source.op_type == "DequantizeLinear" and source.input:
+        return _is_constant_or_dequantized_constant(
+            source.input[0], producer, initializer_names
+        )
+    return False
+
+
+def _is_fused_matmul_bias_add_edge(
+    matmul: Any,
+    output_tensor: str,
+    consumers: Dict[str, List[Any]],
+    producer: Dict[str, Any],
+    initializer_names: Set[str],
+) -> bool:
+    """Detect a decomposed Linear edge: MatMul -> Add(constant bias)."""
+    output_consumers = consumers.get(output_tensor, [])
+    if len(output_consumers) != 1:
+        return False
+
+    add = output_consumers[0]
+    if add.op_type != "Add" or output_tensor not in add.input:
+        return False
+
+    return any(
+        input_tensor != output_tensor
+        and _is_constant_or_dequantized_constant(
+            input_tensor, producer, initializer_names
+        )
+        for input_tensor in add.input
+    )
+
+
+def collapse_qdq_between_fused_matmul_and_bias_add(model: onnx.ModelProto) -> int:
+    """Remove an exclusive QDQ pair that splits a decomposed Linear in two."""
+    producer, consumers = build_producer_consumer_maps(model)
+    initializer_names = {initializer.name for initializer in model.graph.initializer}
+    nodes_to_remove = set()
+    collapsed = 0
+
+    for matmul in model.graph.node:
+        if matmul.op_type != "MatMul" or not matmul.output:
+            continue
+        matmul_output = matmul.output[0]
+        quantizers = consumers.get(matmul_output, [])
+        if len(quantizers) != 1 or quantizers[0].op_type != "QuantizeLinear":
+            continue
+
+        quantizer = quantizers[0]
+        if not quantizer.output:
+            continue
+        dequantizers = consumers.get(quantizer.output[0], [])
+        if len(dequantizers) != 1 or dequantizers[0].op_type != "DequantizeLinear":
+            continue
+
+        dequantizer = dequantizers[0]
+        if not dequantizer.output:
+            continue
+        adds = consumers.get(dequantizer.output[0], [])
+        if len(adds) != 1 or adds[0].op_type != "Add":
+            continue
+
+        add = adds[0]
+        dq_output = dequantizer.output[0]
+        if not any(
+            input_tensor != dq_output
+            and _is_constant_or_dequantized_constant(
+                input_tensor, producer, initializer_names
+            )
+            for input_tensor in add.input
+        ):
+            continue
+
+        for input_idx, input_tensor in enumerate(add.input):
+            if input_tensor == dq_output:
+                add.input[input_idx] = matmul_output
+        nodes_to_remove.update((id(quantizer), id(dequantizer)))
+        collapsed += 1
+
+    if nodes_to_remove:
+        retained_nodes = [
+            node for node in model.graph.node if id(node) not in nodes_to_remove
+        ]
+        del model.graph.node[:]
+        model.graph.node.extend(retained_nodes)
+    return collapsed
+
+
+def force_propagated_activation_qdq_pass(model: onnx.ModelProto) -> Tuple[int, int]:
+    """Repair QDQ boundaries for the affected structural activation operators."""
+    producer, consumers = build_producer_consumer_maps(model)
+    initializer_names = {initializer.name for initializer in model.graph.initializer}
+    new_nodes = []
+    inserted_inputs = 0
+    inserted_outputs = 0
+
+    for node_idx, node in enumerate(model.graph.node):
+        if node.op_type not in PROPAGATED_QDQ_TARGET_OPS:
+            new_nodes.append(node)
+            continue
+
+        new_node = copy.deepcopy(node)
+        prefix_nodes = []
+        suffix_nodes = []
+        node_label = node.name or f"Activation_{node_idx}"
+        activation_qparams = None
+
+        for input_tensor in new_node.input:
+            input_producer = producer.get(input_tensor)
+            if (
+                new_node.op_type == "Add"
+                and input_producer is not None
+                and input_producer.op_type == "MatMul"
+                and _is_fused_matmul_bias_add_edge(
+                    input_producer,
+                    input_tensor,
+                    consumers,
+                    producer,
+                    initializer_names,
+                )
+            ):
+                # Preserve Linear as MatMul(weight DQ) -> Add(bias DQ) -> QDQ.
+                # Use the MatMul activation encoding for the final Add boundary,
+                # never the bias encoding from the other Add input.
+                for matmul_input in input_producer.input:
+                    qparams = _find_upstream_dq_for_direct_input(
+                        matmul_input, producer
+                    )
+                    if qparams is not None and not qparams["unsafe_axis"]:
+                        activation_qparams = qparams
+                        break
+                continue
+
+            qparams = _find_upstream_dq_for_direct_input(input_tensor, producer)
+            if (
+                activation_qparams is None
+                and qparams is not None
+                and not qparams["unsafe_axis"]
+            ):
+                activation_qparams = qparams
+
+        # Output QDQ already gives every consumer a direct DQ input. Do not add
+        # another QDQ before that consumer, which would create DQ -> Q pairs.
+
+        # Only quantize outputs whose data input already has a calibrated encoding.
+        if activation_qparams is not None:
+            for output_idx, output_tensor in enumerate(list(new_node.output)):
+                if (
+                    new_node.op_type == "MatMul"
+                    and _is_fused_matmul_bias_add_edge(
+                        new_node,
+                        output_tensor,
+                        consumers,
+                        producer,
+                        initializer_names,
+                    )
+                ):
+                    continue
+                # A downstream Q through layout-only ops already establishes this
+                # activation boundary; adding another QDQ would double-quantize it.
+                if (
+                    _has_direct_q_output(output_tensor, consumers)
+                    or _find_downstream_q_for_direct_output(output_tensor, consumers) is not None
+                ):
+                    continue
+                pre_qdq_tensor = f"{output_tensor}_pre_propagated_qdq"
+                new_node.output[output_idx] = pre_qdq_tensor
+                q_node, dq_node, _ = _make_direct_qdq_pair(
+                    base_name=f"{node_label}_output{output_idx}_propagated_qdq",
+                    input_tensor=pre_qdq_tensor,
+                    scale_name=activation_qparams["scale"],
+                    zero_point_name=activation_qparams["zero_point"],
+                    axis=activation_qparams["axis"],
+                    dq_output_name=output_tensor,
+                )
+                suffix_nodes.extend([q_node, dq_node])
+                inserted_outputs += 1
+
+        new_nodes.extend(prefix_nodes)
+        new_nodes.append(new_node)
+        new_nodes.extend(suffix_nodes)
+
+    del model.graph.node[:]
+    model.graph.node.extend(new_nodes)
+    return inserted_inputs, inserted_outputs
+
+
+def force_propagated_activation_qdq_model(model: onnx.ModelProto) -> Tuple[int, int, int, int]:
+    """Run bounded propagation so QDQ reaches operators after float islands."""
+    collapsed = collapse_qdq_between_fused_matmul_and_bias_add(model)
+    if collapsed:
+        print(f"Collapsed {collapsed} fused MatMul -> QDQ -> Add boundaries.")
+    total_inputs = 0
+    total_outputs = 0
+    for _ in range(4):
+        inserted_inputs, inserted_outputs = force_propagated_activation_qdq_pass(model)
+        total_inputs += inserted_inputs
+        total_outputs += inserted_outputs
+        if inserted_inputs == 0 and inserted_outputs == 0:
+            break
+    return total_inputs, 0, total_outputs, 0
 
 
 def force_direct_qdq_for_conv_io_model(model: onnx.ModelProto) -> Tuple[int, int, int, int]:
@@ -1884,6 +2536,61 @@ def _force_direct_qdq_for_op_io_inplace(
 
 def force_direct_qdq_for_matmul_io_inplace(onnx_path: str) -> None:
     _force_direct_qdq_for_op_io_inplace(onnx_path, force_direct_qdq_for_matmul_io_model, "MatMul")
+
+
+def force_direct_qdq_for_encoder_ffn_matmul_io_inplace(onnx_path: str) -> None:
+    _force_direct_qdq_for_op_io_inplace(
+        onnx_path,
+        force_direct_qdq_for_encoder_ffn_matmul_io_model,
+        "Encoder FFN MatMul",
+    )
+
+
+def force_direct_qdq_for_ego_fut_decoder_4_add_inplace(onnx_path: str) -> None:
+    _force_direct_qdq_for_op_io_inplace(
+        onnx_path,
+        force_direct_qdq_for_ego_fut_decoder_4_add_model,
+        "Ego Future Decoder.4 Add",
+    )
+
+
+def force_constant_dequantizers_for_all_ffn_and_ego_blocks_model(
+    model: onnx.ModelProto,
+) -> Tuple[int, int, int, int]:
+    """Adapt constant-DQ counters to the common postprocess summary format."""
+    inserted, skipped = force_constant_dequantizers_for_all_ffn_and_ego_blocks(model)
+    return inserted, skipped, 0, 0
+
+
+def force_constant_dequantizers_for_all_ffn_and_ego_blocks_inplace(onnx_path: str) -> None:
+    _force_direct_qdq_for_op_io_inplace(
+        onnx_path,
+        force_constant_dequantizers_for_all_ffn_and_ego_blocks_model,
+        "FFN and Ego Linear Constant DQ",
+    )
+
+
+def collapse_qdq_between_fused_matmul_and_bias_add_model(
+    model: onnx.ModelProto,
+) -> Tuple[int, int, int, int]:
+    """Adapt fused-Linear collapse counters to the common postprocess format."""
+    return 0, 0, collapse_qdq_between_fused_matmul_and_bias_add(model), 0
+
+
+def collapse_qdq_between_fused_matmul_and_bias_add_inplace(onnx_path: str) -> None:
+    _force_direct_qdq_for_op_io_inplace(
+        onnx_path,
+        collapse_qdq_between_fused_matmul_and_bias_add_model,
+        "Fused MatMul Add QDQ Collapse",
+    )
+
+
+def force_propagated_activation_qdq_inplace(onnx_path: str) -> None:
+    _force_direct_qdq_for_op_io_inplace(
+        onnx_path,
+        force_propagated_activation_qdq_model,
+        "Propagated Activation",
+    )
 
 
 def force_direct_qdq_for_conv_io_inplace(onnx_path: str) -> None:

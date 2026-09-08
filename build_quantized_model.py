@@ -92,11 +92,32 @@ if loaded_aimet_ssr != expected_aimet_ssr:
 
 force_all_linear_quantizers = aimet_ssr_helpers.force_all_linear_quantizers
 force_all_matmul_quantizers = aimet_ssr_helpers.force_all_matmul_quantizers
+force_waypoint_decoder_ffn_quantizers = (
+    aimet_ssr_helpers.force_waypoint_decoder_ffn_quantizers
+)
+force_encoder_and_ego_decoder_quantizers = (
+    aimet_ssr_helpers.force_encoder_and_ego_decoder_quantizers
+)
 force_direct_qdq_for_conv_io_inplace = (
     aimet_ssr_helpers.force_direct_qdq_for_conv_io_inplace
 )
 force_direct_qdq_for_matmul_io_inplace = (
     aimet_ssr_helpers.force_direct_qdq_for_matmul_io_inplace
+)
+force_propagated_activation_qdq_inplace = (
+    aimet_ssr_helpers.force_propagated_activation_qdq_inplace
+)
+collapse_qdq_between_fused_matmul_and_bias_add_inplace = (
+    aimet_ssr_helpers.collapse_qdq_between_fused_matmul_and_bias_add_inplace
+)
+force_direct_qdq_for_encoder_ffn_matmul_io_inplace = (
+    aimet_ssr_helpers.force_direct_qdq_for_encoder_ffn_matmul_io_inplace
+)
+force_direct_qdq_for_ego_fut_decoder_4_add_inplace = (
+    aimet_ssr_helpers.force_direct_qdq_for_ego_fut_decoder_4_add_inplace
+)
+force_constant_dequantizers_for_all_ffn_and_ego_blocks_inplace = (
+    aimet_ssr_helpers.force_constant_dequantizers_for_all_ffn_and_ego_blocks_inplace
 )
 from ssr.projects.mmdet3d_plugin.SSR.model import load_default_model
 
@@ -664,6 +685,12 @@ def maybe_force_mm_quantizers(sim, enabled):
     force_all_matmul_quantizers(sim)
     force_all_linear_quantizers(sim)
 
+
+def force_waypoint_decoder_ffn_quantizers_before_calibration(sim):
+    """Keep QDQ on requested initialized Linear MatMul/Add nodes in ONNX."""
+    force_waypoint_decoder_ffn_quantizers(sim)
+    force_encoder_and_ego_decoder_quantizers(sim)
+
 # -----------------------------------------------------------------------------
 # CLI
 # -----------------------------------------------------------------------------
@@ -986,6 +1013,7 @@ def main(args):
 
     print("Computing encodings with calibration data...")
     calib_start = time.time()
+    force_waypoint_decoder_ffn_quantizers_before_calibration(sim)
     maybe_force_mm_quantizers(sim, args.force_mm_quant)
 
     sim.compute_encodings(
@@ -1011,6 +1039,7 @@ def main(args):
         recalib_start = time.time()
         dump_deformable_attention_real_modules(sim)
 
+        force_waypoint_decoder_ffn_quantizers_before_calibration(sim)
         maybe_force_mm_quantizers(sim, args.force_mm_quant)
         force_deformable_attention_child_output_quant(sim, "value_proj")
         force_deformable_attention_child_output_quant(sim, "attention_weights")
@@ -1082,10 +1111,17 @@ def main(args):
             args,
         )
         onnx_path = osp.join(args.work_dir, "onnx", f"{args.export_prefix}.onnx")
+        # Preserve QDQ around the decomposed encoder FFN and ego future decoder.
+        force_direct_qdq_for_encoder_ffn_matmul_io_inplace(onnx_path)
+        force_direct_qdq_for_ego_fut_decoder_4_add_inplace(onnx_path)
+        force_constant_dequantizers_for_all_ffn_and_ego_blocks_inplace(onnx_path)
         if args.force_direct_qdq_mm:
             force_direct_qdq_for_matmul_io_inplace(onnx_path)
         if args.force_direct_qdq_conv:
             force_direct_qdq_for_conv_io_inplace(onnx_path)
+        collapse_qdq_between_fused_matmul_and_bias_add_inplace(onnx_path)
+        if args.force_direct_qdq_mm or args.force_direct_qdq_conv:
+            force_propagated_activation_qdq_inplace(onnx_path)
 
     rank, _ = get_dist_info()
     if rank == 0:
